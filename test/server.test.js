@@ -18,7 +18,7 @@ function stubFetch(url) {
   const u = String(url);
   const ok = (body) => ({ ok: true, status: 200, json: async () => body });
   if (u.includes('entitlements.auth.riotgames.com')) return ok({ entitlements_token: 'ent' });
-  if (u.includes('auth.riotgames.com/userinfo')) return ok({ sub: 'puuid-1' });
+  if (u.includes('auth.riotgames.com/userinfo')) return ok({ sub: 'puuid-1', acct: { game_name: 'davip', tag_line: 'BR15' } });
   if (u.includes('riot-geo')) return ok({ affinities: { live: 'br' } });
   if (u.includes('valorant-api.com/v1/version')) return ok({ data: { riotClientVersion: 'release-test' } });
   if (u.includes('valorant-api.com/v1/weapons/skins?')) {
@@ -108,6 +108,7 @@ test('login with a valid link then store returns skins', async () => {
   assert.equal(body.skins[0].name, 'Vandal Glitchpop');
   assert.equal(body.skins[0].price, 1775);
   assert.equal(body.skins[0].tier.name, 'Premium');
+  assert.deepEqual(body.player, { name: 'davip', tag: 'BR15' });
   assert.equal(body.skins[0].tier.color, '#d1548d');
   assert.equal(body.wallet.vp, 1000);
 });

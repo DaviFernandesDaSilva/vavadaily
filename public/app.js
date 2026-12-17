@@ -154,7 +154,7 @@ async function buildShareImage() {
   const today = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   ctx.font = '700 30px Manrope, sans-serif';
   ctx.fillStyle = '#c4a3a8';
-  ctx.fillText(`Minha loja de hoje · ${today}`, 48, 142);
+  ctx.fillText(store.player?.name ? `Loja de ${store.player.name} · ${today}` : `Minha loja de hoje · ${today}`, 48, 142);
 
   if (store.wallet?.vp != null) {
     ctx.textAlign = 'right';
@@ -218,8 +218,9 @@ async function shareStoreImage() {
 function renderStore(store) {
   currentStore = store;
   $('store-grid').innerHTML = store.skins.map((s, i) => cardHtml(s, false, i)).join('');
-  if (window.__vavaName && window.__vavaName !== 'convidado') {
-    document.querySelector('#screen-store h1').textContent = `Loja de hoje, ${window.__vavaName}`;
+  const playerName = store.player?.name ?? (window.__vavaName !== 'convidado' ? window.__vavaName : null);
+  if (playerName) {
+    document.querySelector('#screen-store h1').textContent = `Loja de hoje, ${playerName}`;
   }
 
   const wallet = $('wallet');

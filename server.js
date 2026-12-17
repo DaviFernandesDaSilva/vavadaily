@@ -112,10 +112,11 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     }
     try {
       const tokens = extractTokens(req.body?.link);
-      const { entitlementToken, puuid, region } = await exchangeTokens(fetchImpl, tokens);
+      const { entitlementToken, puuid, region, player } = await exchangeTokens(fetchImpl, tokens);
       const id = sessions.create({
         puuid,
         region,
+        player,
         accessTokenEnc: encryptSsid(key, tokens.accessToken),
         entitlementEnc: encryptSsid(key, entitlementToken),
         tokenExpiresAt: tokenExpiryFromJwt(tokens.accessToken),
@@ -153,6 +154,7 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
         { accessToken, entitlementToken, puuid: session.puuid, region: session.region },
         skins.skinInfo,
       );
+      store.player = session.player ?? null;
       session.cachedStore = store;
       res.json(store);
     } catch (err) {

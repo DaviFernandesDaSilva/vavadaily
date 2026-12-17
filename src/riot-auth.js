@@ -42,8 +42,12 @@ export async function exchangeTokens(fetchImpl, { accessToken, idToken }) {
     headers: { Authorization: `Bearer ${accessToken}`, 'User-Agent': UA },
   });
   if (!infoRes.ok) throw new AuthError('token_expired', 'Esse link já expirou. Gera um novo e cola de novo.');
-  const { sub: puuid } = await infoRes.json();
+  const info = await infoRes.json();
+  const puuid = info?.sub;
   if (!puuid) throw new AuthError('token_expired', 'Esse link já expirou. Gera um novo e cola de novo.');
+  const player = info?.acct?.game_name
+    ? { name: info.acct.game_name, tag: info.acct.tag_line ?? '' }
+    : null;
 
   let region = 'br';
   try {
@@ -57,5 +61,5 @@ export async function exchangeTokens(fetchImpl, { accessToken, idToken }) {
   } catch {
     // Region is a hint; 'br' fallback covers the target audience.
   }
-  return { entitlementToken, puuid, region };
+  return { entitlementToken, puuid, region, player };
 }
