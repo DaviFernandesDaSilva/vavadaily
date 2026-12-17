@@ -13,6 +13,17 @@ const SESSION_COOKIE = 'vavadaily_session';
 const INVITE_COOKIE = 'vavadaily_invite';
 const TOKEN_TTL_MS = 55 * 60_000;
 
+/** Token expiry from the JWT exp claim (minus a safety margin). */
+function tokenExpiryFromJwt(jwt) {
+  try {
+    const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString('utf8'));
+    if (payload.exp) return payload.exp * 1000 - 60_000;
+  } catch {
+    // fall through to the fixed TTL
+  }
+  return Date.now() + TOKEN_TTL_MS;
+}
+
 function parseCookies(header = '') {
   const out = {};
   for (const part of header.split(';')) {
@@ -25,7 +36,7 @@ function parseCookies(header = '') {
 function setCookie(res, name, value, maxAgeSec) {
   res.append(
     'Set-Cookie',
-    `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`,
+    `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSec}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`,
   );
 }
 
@@ -39,12 +50,19 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
 
   const sessions = createSessionStore({});
   const limiter = createRateLimiter({ max: 10, windowMs: 15 * 60_000 });
+  const loginLimiter = createRateLimiter({ max: 10, windowMs: 15 * 60_000 });
   const skins = createSkinCache(fetchImpl);
 
   const app = express();
   app.set('trust proxy', 1);
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(
     helmet({
+      xFrameOptions: { action: 'deny' },
+      referrerPolicy: { policy: 'no-referrer' },
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
@@ -76,12 +94,15 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     if (!checkInvite(req.body?.code, inviteCode)) {
       return res.status(403).json({ error: 'bad_invite', message: 'Código de convite inválido.' });
     }
-    setCookie(res, INVITE_COOKIE, signCookie(secret, 'ok'), 30 * 24 * 3600);
+    setCookie(res, INVITE_COOKIE, signCookie(secret, 'ok'), 7 * 24 * 3600);
     res.json({ ok: true });
   });
 
   app.post('/api/login', async (req, res) => {
     if (!hasInvite(req)) return res.status(401).json({ error: 'invite_required' });
+    if (!loginLimiter.allow(req.ip)) {
+      return res.status(429).json({ error: 'rate_limited', message: 'Muitas tentativas. Espera um pouco.' });
+    }
     try {
       const tokens = extractTokens(req.body?.link);
       const { entitlementToken, puuid, region } = await exchangeTokens(fetchImpl, tokens);
@@ -90,7 +111,7 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
         region,
         accessTokenEnc: encryptSsid(key, tokens.accessToken),
         entitlementEnc: encryptSsid(key, entitlementToken),
-        tokenExpiresAt: Date.now() + TOKEN_TTL_MS,
+        tokenExpiresAt: tokenExpiryFromJwt(tokens.accessToken),
         cachedStore: null,
       });
       setCookie(res, SESSION_COOKIE, signCookie(secret, id), 7 * 24 * 3600);

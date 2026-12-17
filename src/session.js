@@ -24,10 +24,14 @@ export function decryptSsid(key, payload) {
 }
 
 /** In-memory sessions. A process restart drops every session by design. */
-export function createSessionStore({ ttlMs = 7 * 24 * 3600_000 } = {}) {
+export function createSessionStore({ ttlMs = 7 * 24 * 3600_000, maxSessions = 1000 } = {}) {
   const sessions = new Map();
   return {
     create(data) {
+      // Bound memory: evict the oldest sessions beyond the cap.
+      while (sessions.size >= maxSessions) {
+        sessions.delete(sessions.keys().next().value);
+      }
       const id = randomBytes(32).toString('base64url');
       sessions.set(id, { ...data, expiresAt: Date.now() + ttlMs });
       return id;

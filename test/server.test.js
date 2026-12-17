@@ -108,3 +108,20 @@ test('logout kills the session', async () => {
   const res = await call('/api/store');
   assert.equal(res.status, 401);
 });
+
+test('api responses are no-store and cookies are SameSite=Strict', async () => {
+  const res = await call('/api/me');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const invite = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: 'vava2026' }) });
+  const cookies = invite.headers.getSetCookie().join(' ');
+  assert.match(cookies, /SameSite=Strict/);
+  assert.match(cookies, /HttpOnly/);
+});
+
+test('login is rate limited per IP', async () => {
+  let last;
+  for (let i = 0; i < 11; i++) {
+    last = await call('/api/login', { method: 'POST', body: JSON.stringify({ link: 'lixo' }) });
+  }
+  assert.equal(last.status, 429);
+});
