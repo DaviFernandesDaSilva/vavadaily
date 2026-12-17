@@ -63,6 +63,7 @@ before(async () => {
     fetchImpl: stubFetch,
     env: {
       INVITE_CODE: 'vava2026',
+      INVITE_CODES: 'miguel:vava-miguel-7k2p',
       SESSION_SECRET: 'test-secret',
       ENCRYPTION_KEY: randomBytes(32).toString('hex'),
     },
@@ -83,6 +84,15 @@ test('wrong invite is rejected, right invite unlocks login', async () => {
   assert.equal(bad.status, 403);
   const good = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: 'vava2026' }) });
   assert.equal(good.status, 200);
+});
+
+test('per-person invite returns the person name', async () => {
+  const res = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: 'vava-miguel-7k2p' }) });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.name, 'miguel');
+  const me = await (await call('/api/me')).json();
+  assert.equal(me.name, 'miguel');
 });
 
 test('login with a valid link then store returns skins', async () => {

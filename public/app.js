@@ -50,6 +50,9 @@ function cardHtml(skin, night = false) {
 
 function renderStore(store) {
   $('store-grid').innerHTML = store.skins.map((s) => cardHtml(s)).join('');
+  if (window.__vavaName && window.__vavaName !== 'convidado') {
+    document.querySelector('#screen-store h1').textContent = `Loja de hoje, ${window.__vavaName}`;
+  }
 
   const wallet = $('wallet');
   if (store.wallet?.vp != null) {
@@ -94,6 +97,7 @@ async function loadStore(refresh = false) {
 async function boot() {
   $('riot-link').href = RIOT_AUTHORIZE;
   const { body } = await api('/api/me');
+  window.__vavaName = body.name;
   if (!body.invited) return show('invite');
   if (!body.loggedIn) return show('login');
   loadStore();
@@ -106,7 +110,10 @@ $('invite-form').addEventListener('submit', async (e) => {
     method: 'POST',
     body: JSON.stringify({ code: $('invite-code').value.trim() }),
   });
-  if (status === 200) return show('login');
+  if (status === 200) {
+    window.__vavaName = body.name;
+    return show('login');
+  }
   showError('invite-error', body.message ?? 'Código inválido.');
 });
 

@@ -2,7 +2,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { checkInvite, createRateLimiter } from './src/invite.js';
+import { matchInvite, parseInviteCodes, createRateLimiter } from './src/invite.js';
 import { createSessionStore, encryptSsid, decryptSsid, signCookie, verifyCookie } from './src/session.js';
 import { extractTokens, exchangeTokens, AuthError } from './src/riot-auth.js';
 import { fetchStore } from './src/riot-store.js';
@@ -42,6 +42,7 @@ function setCookie(res, name, value, maxAgeSec) {
 
 export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
   const inviteCode = env.INVITE_CODE ?? '';
+  const inviteCodes = parseInviteCodes(env.INVITE_CODES);
   const secret = env.SESSION_SECRET ?? randomBytes(32).toString('hex');
   const key = env.ENCRYPTION_KEY
     ? Buffer.from(env.ENCRYPTION_KEY, 'hex')
@@ -76,26 +77,28 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
   );
   app.use(express.json({ limit: '16kb' }));
 
-  const hasInvite = (req) =>
-    verifyCookie(secret, parseCookies(req.headers.cookie)[INVITE_COOKIE]) === 'ok';
+  const inviteLabel = (req) =>
+    verifyCookie(secret, parseCookies(req.headers.cookie)[INVITE_COOKIE]);
+  const hasInvite = (req) => Boolean(inviteLabel(req));
   const getSession = (req) => {
     const id = verifyCookie(secret, parseCookies(req.headers.cookie)[SESSION_COOKIE]);
     return id ? sessions.get(id) : null;
   };
 
   app.get('/api/me', (req, res) => {
-    res.json({ invited: hasInvite(req), loggedIn: Boolean(getSession(req)) });
+    res.json({ invited: hasInvite(req), name: inviteLabel(req), loggedIn: Boolean(getSession(req)) });
   });
 
   app.post('/api/invite', (req, res) => {
     if (!limiter.allow(req.ip)) {
       return res.status(429).json({ error: 'rate_limited', message: 'Muitas tentativas. Espera um pouco.' });
     }
-    if (!checkInvite(req.body?.code, inviteCode)) {
+    const label = matchInvite(req.body?.code, inviteCodes, inviteCode);
+    if (!label) {
       return res.status(403).json({ error: 'bad_invite', message: 'Código de convite inválido.' });
     }
-    setCookie(res, INVITE_COOKIE, signCookie(secret, 'ok'), 7 * 24 * 3600);
-    res.json({ ok: true });
+    setCookie(res, INVITE_COOKIE, signCookie(secret, label), 7 * 24 * 3600);
+    res.json({ ok: true, name: label });
   });
 
   app.post('/api/login', async (req, res) => {

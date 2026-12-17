@@ -8,6 +8,43 @@ export function checkInvite(candidate, expected) {
   return timingSafeEqual(a, b);
 }
 
+/**
+ * Parse per-person invite codes from INVITE_CODES:
+ * "miguel:vava-miguel-7k2p,joao:vava-joao-9x1q"
+ * Returns [{ label, code }]. Malformed entries are skipped.
+ */
+export function parseInviteCodes(raw) {
+  if (!raw) return [];
+  return String(raw)
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const sep = entry.indexOf(':');
+      if (sep <= 0) return null;
+      const label = entry.slice(0, sep).trim();
+      const code = entry.slice(sep + 1).trim();
+      return label && code ? { label, code } : null;
+    })
+    .filter(Boolean);
+}
+
+/**
+ * Match a candidate against the per-person list (and the legacy single
+ * code). Returns the person's label, 'convidado' for the legacy code,
+ * or null. Every comparison runs, so timing does not reveal which
+ * entry matched.
+ */
+export function matchInvite(candidate, list, legacyCode) {
+  if (!candidate) return null;
+  let matched = null;
+  for (const { label, code } of list ?? []) {
+    if (checkInvite(candidate, code)) matched = label;
+  }
+  if (legacyCode && checkInvite(candidate, legacyCode)) matched = matched ?? 'convidado';
+  return matched;
+}
+
 /** Sliding-window limiter: at most `max` attempts per key per window. */
 export function createRateLimiter({ max = 10, windowMs = 15 * 60_000 } = {}) {
   const hits = new Map();

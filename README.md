@@ -8,7 +8,8 @@ Feito pra uso pessoal e de amigos convidados. Não é afiliado à Riot Games.
 
 ## Como funciona
 
-1. Tu entra com um **código de convite**.
+1. Tu entra com um **código de convite** — pode ser um geral ou um por
+   pessoa (`vava-miguel-7k2p`), revogável individualmente.
 2. Faz login na **página oficial da Riot** e cola o link de retorno no app.
    Tua senha nunca passa pelo VavaDaily.
 3. O servidor guarda os tokens da Riot **criptografados** (AES-256-GCM) e
