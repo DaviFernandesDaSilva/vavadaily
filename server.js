@@ -8,6 +8,7 @@ import { extractTokens, exchangeTokens, AuthError } from './src/riot-auth.js';
 import { fetchStore } from './src/riot-store.js';
 import { createSkinCache } from './src/skins.js';
 import { FONTS } from './src/fonts.js';
+import { TUTORIAL_MP4_B64, TUTORIAL_POSTER_B64 } from './src/tutorial.js';
 import { ICONS } from './src/icons.js';
 
 const SESSION_COOKIE = 'vavadaily_session';
@@ -72,6 +73,7 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
         directives: {
           defaultSrc: ["'self'"],
           imgSrc: ["'self'", 'https://media.valorant-api.com', 'data:'],
+          mediaSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           scriptSrc: ["'self'"],
           connectSrc: ["'self'"],
@@ -249,6 +251,33 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
 
   app.get('/admin', (req, res) => {
     res.sendFile(fileURLToPath(new URL('./public/admin.html', import.meta.url)));
+  });
+
+  const tutorialVideo = Buffer.from(TUTORIAL_MP4_B64, 'base64');
+  const tutorialPoster = Buffer.from(TUTORIAL_POSTER_B64, 'base64');
+
+  app.get('/tutorial.mp4', (req, res) => {
+    res.set('Content-Type', 'video/mp4');
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.set('Accept-Ranges', 'bytes');
+    const range = req.headers.range;
+    if (range) {
+      const match = /bytes=(\d*)-(\d*)/.exec(range);
+      const start = match?.[1] ? Number(match[1]) : 0;
+      const end = match?.[2] ? Number(match[2]) : tutorialVideo.length - 1;
+      res.status(206);
+      res.set('Content-Range', `bytes ${start}-${end}/${tutorialVideo.length}`);
+      res.set('Content-Length', String(end - start + 1));
+      return res.send(tutorialVideo.subarray(start, end + 1));
+    }
+    res.set('Content-Length', String(tutorialVideo.length));
+    res.send(tutorialVideo);
+  });
+
+  app.get('/tutorial-poster.jpg', (req, res) => {
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(tutorialPoster);
   });
 
   app.get('/fonts/manrope-:weight.ttf', (req, res) => {

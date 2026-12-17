@@ -164,3 +164,6 @@ details.mobile-help > * { margin-top: 10px; }
 .install-hero h1 { font-size: 30px; line-height: 1.2; margin: 0; }
 #install-hero-btn { width: 100%; font-size: 18px; padding: 16px; margin-top: 8px; }
 .small-link { font-size: 13px; color: var(--muted); text-decoration: underline; background: none; border: 0; box-shadow: none; padding: 6px; }
+
+
+#tutorial-video { width: 100%; max-width: 320px; border-radius: 14px; border: 1px solid var(--border); background: #000; aspect-ratio: 480 / 1100; }
