@@ -33,22 +33,54 @@ export function createSkinCache(fetchImpl) {
     return info;
   }
 
+  // skinlevels carry no tier; the parent skin does. Index every skin
+  // level once from the full skins list.
+  let levelIndex = null;
+  async function loadLevelIndex() {
+    if (levelIndex) return levelIndex;
+    levelIndex = new Map();
+    try {
+      const res = await fetchImpl('https://valorant-api.com/v1/weapons/skins?language=pt-BR');
+      if (res.ok) {
+        const { data } = await res.json();
+        for (const skin of data ?? []) {
+          for (const level of skin.levels ?? []) {
+            levelIndex.set(level.uuid, {
+              name: level.displayName ?? skin.displayName,
+              image: level.displayIcon ?? skin.displayIcon ?? null,
+              contentTierUuid: skin.contentTierUuid ?? null,
+            });
+          }
+        }
+      }
+    } catch {
+      // Index stays empty; per-level fallback below still works.
+    }
+    return levelIndex;
+  }
+
   async function skinInfo(uuid) {
     if (skins.has(uuid)) return skins.get(uuid);
     let info = { uuid, name: 'Skin do Valorant', image: null, tier: await tierInfo(null) };
-    try {
-      const res = await fetchImpl(`https://valorant-api.com/v1/weapons/skinlevels/${uuid}?language=pt-BR`);
-      if (res.ok) {
-        const { data } = await res.json();
-        info = {
-          uuid,
-          name: data.displayName ?? info.name,
-          image: data.displayIcon ?? null,
-          tier: await tierInfo(data.contentTierUuid),
-        };
+    const index = await loadLevelIndex();
+    const hit = index.get(uuid);
+    if (hit) {
+      info = { uuid, name: hit.name ?? info.name, image: hit.image, tier: await tierInfo(hit.contentTierUuid) };
+    } else {
+      try {
+        const res = await fetchImpl(`https://valorant-api.com/v1/weapons/skinlevels/${uuid}?language=pt-BR`);
+        if (res.ok) {
+          const { data } = await res.json();
+          info = {
+            uuid,
+            name: data.displayName ?? info.name,
+            image: data.displayIcon ?? null,
+            tier: await tierInfo(data.contentTierUuid),
+          };
+        }
+      } catch {
+        // Keep the fallback info.
       }
-    } catch {
-      // Keep the fallback info.
     }
     skins.set(uuid, info);
     return info;

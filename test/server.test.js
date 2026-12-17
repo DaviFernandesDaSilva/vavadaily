@@ -21,6 +21,9 @@ function stubFetch(url) {
   if (u.includes('auth.riotgames.com/userinfo')) return ok({ sub: 'puuid-1' });
   if (u.includes('riot-geo')) return ok({ affinities: { live: 'br' } });
   if (u.includes('valorant-api.com/v1/version')) return ok({ data: { riotClientVersion: 'release-test' } });
+  if (u.includes('valorant-api.com/v1/weapons/skins?')) {
+    return ok({ data: [{ uuid: 'skin-1', displayName: 'Vandal Glitchpop', displayIcon: 'https://img/skin.png', contentTierUuid: 'tier-1', levels: [{ uuid: 'level-1', displayName: 'Vandal Glitchpop', displayIcon: 'https://img/skin.png' }] }] });
+  }
   if (u.includes('valorant-api.com/v1/weapons/skinlevels/')) {
     return ok({ data: { displayName: 'Vandal Glitchpop', displayIcon: 'https://img/x.png', contentTierUuid: 'tier-1' } });
   }
@@ -104,6 +107,8 @@ test('login with a valid link then store returns skins', async () => {
   const body = await res.json();
   assert.equal(body.skins[0].name, 'Vandal Glitchpop');
   assert.equal(body.skins[0].price, 1775);
+  assert.equal(body.skins[0].tier.name, 'Premium');
+  assert.equal(body.skins[0].tier.color, '#d1548d');
   assert.equal(body.wallet.vp, 1000);
 });
 
