@@ -7,6 +7,7 @@ import { createSessionStore, encryptSsid, decryptSsid, signCookie, verifyCookie 
 import { extractTokens, exchangeTokens, AuthError } from './src/riot-auth.js';
 import { fetchStore } from './src/riot-store.js';
 import { createSkinCache } from './src/skins.js';
+import { FONTS } from './src/fonts.js';
 import { ICONS } from './src/icons.js';
 
 const SESSION_COOKIE = 'vavadaily_session';
@@ -243,6 +244,14 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
 
   app.get('/admin', (req, res) => {
     res.sendFile(fileURLToPath(new URL('./public/admin.html', import.meta.url)));
+  });
+
+  app.get('/fonts/manrope-:weight.ttf', (req, res) => {
+    const b64 = FONTS[req.params.weight];
+    if (!b64) return res.status(404).end();
+    res.set('Content-Type', 'font/ttf');
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(Buffer.from(b64, 'base64'));
   });
 
   app.get('/icons/icon-:size.png', (req, res) => {

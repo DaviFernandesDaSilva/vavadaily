@@ -34,13 +34,13 @@ function fmtCountdown(ms) {
   return `${h}:${m}:${sec}`;
 }
 
-function cardHtml(skin, night = false) {
+function cardHtml(skin, night = false, i = 0) {
   const color = skin.tier?.color ?? '#ff4655';
   const price = night
     ? `<span class="old">${skin.price}</span>${skin.discountPrice} VP <span class="discount">-${skin.discountPercent}%</span>`
     : `${skin.price} VP`;
   const img = skin.image ? `<img src="/img?u=${encodeURIComponent(skin.image)}" alt="" loading="lazy" />` : '';
-  return `<article class="card" style="border-top-color:${color}">
+  return `<article class="card" style="--i:${i};border-top-color:${color}">
     <div class="img-wrap">${img}</div>
     <div class="tier" style="color:${color}">${skin.tier?.name ?? ''}</div>
     <div class="name">${skin.name}</div>
@@ -49,7 +49,7 @@ function cardHtml(skin, night = false) {
 }
 
 function renderStore(store) {
-  $('store-grid').innerHTML = store.skins.map((s) => cardHtml(s)).join('');
+  $('store-grid').innerHTML = store.skins.map((s, i) => cardHtml(s, false, i)).join('');
   if (window.__vavaName && window.__vavaName !== 'convidado') {
     document.querySelector('#screen-store h1').textContent = `Loja de hoje, ${window.__vavaName}`;
   }
@@ -64,7 +64,7 @@ function renderStore(store) {
 
   const nm = store.nightMarket;
   $('night-market').hidden = !nm;
-  if (nm) $('nm-grid').innerHTML = nm.offers.map((s) => cardHtml(s, true)).join('');
+  if (nm) $('nm-grid').innerHTML = nm.offers.map((s, i) => cardHtml(s, true, i)).join('');
 
   clearInterval(countdownTimer);
   const refreshAt = Date.parse(store.refreshAt);
