@@ -35,28 +35,32 @@ export function createSkinCache(fetchImpl) {
 
   // skinlevels carry no tier; the parent skin does. Index every skin
   // level once from the full skins list.
-  let levelIndex = null;
-  async function loadLevelIndex() {
-    if (levelIndex) return levelIndex;
-    levelIndex = new Map();
-    try {
-      const res = await fetchImpl('https://valorant-api.com/v1/weapons/skins?language=pt-BR');
-      if (res.ok) {
-        const { data } = await res.json();
-        for (const skin of data ?? []) {
-          for (const level of skin.levels ?? []) {
-            levelIndex.set(level.uuid, {
-              name: level.displayName ?? skin.displayName,
-              image: level.displayIcon ?? skin.displayIcon ?? null,
-              contentTierUuid: skin.contentTierUuid ?? null,
-            });
+  let levelIndexPromise = null;
+  function loadLevelIndex() {
+    // Cache the promise: parallel skinInfo calls must await the same
+    // load instead of reading a half-built index.
+    levelIndexPromise ??= (async () => {
+      const index = new Map();
+      try {
+        const res = await fetchImpl('https://valorant-api.com/v1/weapons/skins?language=pt-BR');
+        if (res.ok) {
+          const { data } = await res.json();
+          for (const skin of data ?? []) {
+            for (const level of skin.levels ?? []) {
+              index.set(level.uuid, {
+                name: level.displayName ?? skin.displayName,
+                image: level.displayIcon ?? skin.displayIcon ?? null,
+                contentTierUuid: skin.contentTierUuid ?? null,
+              });
+            }
           }
         }
+      } catch {
+        // Index stays empty; per-level fallback below still works.
       }
-    } catch {
-      // Index stays empty; per-level fallback below still works.
-    }
-    return levelIndex;
+      return index;
+    })();
+    return levelIndexPromise;
   }
 
   async function skinInfo(uuid) {
