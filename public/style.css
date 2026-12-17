@@ -159,10 +159,15 @@ details.mobile-help summary { cursor: pointer; font-weight: 700; }
 details.mobile-help > * { margin-top: 10px; }
 
 
-.install-hero { text-align: center; padding: 32px 6px 10px; display: flex; flex-direction: column; gap: 14px; align-items: center; animation: card-in .35s ease both; }
+.install-hero { text-align: center; padding: 28px 6px 10px; display: flex; flex-direction: column; gap: 14px; align-items: center; animation: card-in .35s ease both; }
 .install-kicker { color: var(--accent); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; margin: 0; }
-.install-hero h1 { font-size: 30px; line-height: 1.2; margin: 0; }
-#install-hero-btn { width: 100%; font-size: 18px; padding: 16px; margin-top: 8px; }
+.install-hero h1 { font-size: 36px; line-height: 1.15; margin: 0; }
+#install-hero-btn { width: 100%; font-size: 21px; padding: 20px; margin-top: 8px; animation: install-pulse 2s ease-in-out infinite; }
+@keyframes install-pulse { 0%, 100% { box-shadow: 0 8px 24px rgba(232,27,48,.35); } 50% { box-shadow: 0 8px 38px rgba(232,27,48,.65); } }
+.install-benefits { list-style: none; padding: 0; margin: 4px 0 0; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+.install-benefits li { position: relative; padding-left: 30px; line-height: 1.4; }
+.install-benefits li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--accent); font-weight: 800; }
+.tiny-link { font-size: 12px; color: var(--muted); opacity: .55; text-decoration: underline; background: none; border: 0; box-shadow: none; padding: 10px; margin-top: 14px; }
 .small-link { font-size: 13px; color: var(--muted); text-decoration: underline; background: none; border: 0; box-shadow: none; padding: 6px; }
 
 
