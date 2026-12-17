@@ -3,7 +3,7 @@ const RIOT_AUTHORIZE =
   '&client_id=play-valorant-web-prod&response_type=token%20id_token&scope=account%20openid&nonce=1';
 
 const $ = (id) => document.getElementById(id);
-const screens = ['invite', 'login', 'store', 'loading'];
+const screens = ['invite', 'install', 'login', 'store', 'loading'];
 let countdownTimer = null;
 
 function show(name) {
@@ -312,7 +312,26 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   installPrompt = e;
   setupFlow();
+  setupInstallScreen();
 });
+
+function needsInstallGate() {
+  return isTouch && !isStandalone && sessionStorage.getItem('vava-skip-install') !== '1';
+}
+
+function setupInstallScreen() {
+  const manual = $('install-hero-manual');
+  if (isIOS) {
+    $('install-hero-btn').hidden = true;
+    manual.hidden = false;
+    manual.textContent = 'No iPhone: toca em Compartilhar (o quadradinho com seta) → "Adicionar à Tela de Início" → Adicionar. Depois abre o VavaDaily pela tela inicial.';
+  } else if (!installPrompt) {
+    manual.hidden = false;
+    manual.textContent = 'Se o botão não abrir a instalação: menu do Chrome (⋮) → "Adicionar à tela inicial" → Instalar.';
+  } else {
+    manual.hidden = true;
+  }
+}
 
 function setupFlow() {
   const steps = $('flow-steps');
@@ -380,6 +399,10 @@ async function boot() {
   if (!body.invited) return show('invite');
   if (body.loggedIn) return loadStore();
   if (pendingLink) return doLogin(pendingLink);
+  if (needsInstallGate()) {
+    setupInstallScreen();
+    return show('install');
+  }
   show('login');
   handleRiotReturn();
 }
@@ -409,6 +432,23 @@ $('login-form').addEventListener('submit', async (e) => {
 
 $('riot-link').addEventListener('click', () => {
   sessionStorage.setItem('vava-awaiting', '1');
+});
+
+$('install-hero-btn').addEventListener('click', async () => {
+  if (!installPrompt) {
+    $('install-hero-manual').hidden = false;
+    return;
+  }
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => {});
+  installPrompt = null;
+  setupInstallScreen();
+});
+
+$('skip-install').addEventListener('click', () => {
+  sessionStorage.setItem('vava-skip-install', '1');
+  show('login');
+  handleRiotReturn();
 });
 
 $('install-btn').addEventListener('click', async () => {

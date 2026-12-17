@@ -157,3 +157,10 @@ button.ghost { background: transparent; border: 1px solid var(--border); color: 
 details.mobile-help { margin-top: 18px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
 details.mobile-help summary { cursor: pointer; font-weight: 700; }
 details.mobile-help > * { margin-top: 10px; }
+
+
+.install-hero { text-align: center; padding: 32px 6px 10px; display: flex; flex-direction: column; gap: 14px; align-items: center; animation: card-in .35s ease both; }
+.install-kicker { color: var(--accent); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; margin: 0; }
+.install-hero h1 { font-size: 30px; line-height: 1.2; margin: 0; }
+#install-hero-btn { width: 100%; font-size: 18px; padding: 16px; margin-top: 8px; }
+.small-link { font-size: 13px; color: var(--muted); text-decoration: underline; background: none; border: 0; box-shadow: none; padding: 6px; }
