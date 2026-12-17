@@ -94,13 +94,42 @@ async function loadStore(refresh = false) {
   show('store');
 }
 
+// Bookmarklet flow: after the Riot login, the bookmarklet sends the
+// browser here with the tokens in the URL fragment. Grab them, wipe
+// the fragment from the address bar/history, and log in automatically.
+let pendingLink = null;
+function captureHashLink() {
+  const hash = location.hash;
+  if (hash.includes('access_token=')) {
+    pendingLink = `https://playvalorant.com/opt_in/${hash}`;
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+}
+
+async function doLogin(link) {
+  showError('login-error', '');
+  const { status, body } = await api('/api/login', {
+    method: 'POST',
+    body: JSON.stringify({ link }),
+  });
+  if (status === 200) {
+    pendingLink = null;
+    $('login-link').value = '';
+    return loadStore();
+  }
+  showError('login-error', body.message ?? 'Não consegui entrar com esse link.');
+  show('login');
+}
+
 async function boot() {
+  captureHashLink();
   $('riot-link').href = RIOT_AUTHORIZE;
   const { body } = await api('/api/me');
   window.__vavaName = body.name;
   if (!body.invited) return show('invite');
-  if (!body.loggedIn) return show('login');
-  loadStore();
+  if (body.loggedIn) return loadStore();
+  if (pendingLink) return doLogin(pendingLink);
+  show('login');
 }
 
 $('invite-form').addEventListener('submit', async (e) => {
@@ -112,6 +141,7 @@ $('invite-form').addEventListener('submit', async (e) => {
   });
   if (status === 200) {
     window.__vavaName = body.name;
+    if (pendingLink) return doLogin(pendingLink);
     return show('login');
   }
   showError('invite-error', body.message ?? 'Código inválido.');
@@ -119,19 +149,10 @@ $('invite-form').addEventListener('submit', async (e) => {
 
 $('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  showError('login-error', '');
   const btn = e.target.querySelector('button');
   btn.disabled = true;
-  const { status, body } = await api('/api/login', {
-    method: 'POST',
-    body: JSON.stringify({ link: $('login-link').value.trim() }),
-  });
+  await doLogin($('login-link').value.trim());
   btn.disabled = false;
-  if (status === 200) {
-    $('login-link').value = '';
-    return loadStore();
-  }
-  showError('login-error', body.message ?? 'Não consegui entrar com esse link.');
 });
 
 $('refresh-btn').addEventListener('click', () => loadStore(true));
