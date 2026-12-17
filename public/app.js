@@ -39,7 +39,7 @@ function cardHtml(skin, night = false) {
   const price = night
     ? `<span class="old">${skin.price}</span>${skin.discountPrice} VP <span class="discount">-${skin.discountPercent}%</span>`
     : `${skin.price} VP`;
-  const img = skin.image ? `<img src="${skin.image}" alt="" loading="lazy" />` : '';
+  const img = skin.image ? `<img src="/img?u=${encodeURIComponent(skin.image)}" alt="" loading="lazy" />` : '';
   return `<article class="card" style="border-top-color:${color}">
     <div class="img-wrap">${img}</div>
     <div class="tier" style="color:${color}">${skin.tier?.name ?? ''}</div>

@@ -170,3 +170,10 @@ test('admin generates and revokes per-person codes', async () => {
   const after = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: madeBody.code }) });
   assert.equal(after.status, 403);
 });
+
+test('image proxy only serves the media CDN', async () => {
+  const bad = await call('/img?u=' + encodeURIComponent('https://evil.example/x.png'));
+  assert.equal(bad.status, 400);
+  const garbage = await call('/img?u=nao-e-url');
+  assert.equal(garbage.status, 400);
+});

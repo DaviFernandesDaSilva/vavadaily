@@ -217,6 +217,30 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     res.json({ ok: true });
   });
 
+  // Image proxy: serve skin art same-origin so adblockers/CSP quirks
+  // on the media CDN cannot blank the cards. Hostname is allowlisted.
+  app.get('/img', async (req, res) => {
+    let target;
+    try {
+      target = new URL(String(req.query.u ?? ''));
+    } catch {
+      return res.status(400).end();
+    }
+    if (target.protocol !== 'https:' || target.hostname !== 'media.valorant-api.com') {
+      return res.status(400).end();
+    }
+    try {
+      const upstream = await fetchImpl(target.href);
+      if (!upstream.ok) return res.status(502).end();
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.set('Content-Type', upstream.headers.get('content-type') ?? 'image/png');
+      res.set('Cache-Control', 'public, max-age=86400, immutable');
+      res.send(buf);
+    } catch {
+      res.status(502).end();
+    }
+  });
+
   app.get('/admin', (req, res) => {
     res.sendFile(fileURLToPath(new URL('./public/admin.html', import.meta.url)));
   });
