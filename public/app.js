@@ -344,9 +344,11 @@ function setupFlow() {
   if (isAndroid && isStandalone) {
     installCard.hidden = true;
     steps.innerHTML = `
-      <li>Toca em <strong>Entrar com a Riot</strong> e faz login na página oficial.</li>
-      <li>Na página que abrir depois do login, toca em <strong>Compartilhar → VavaDaily</strong>.</li>
-      <li>Pronto: tu cai direto na tua loja.</li>`;
+      <li>Toca no botão <strong>Entrar com a Riot</strong> aqui embaixo.</li>
+      <li>Loga com tua conta na página oficial da Riot.</li>
+      <li>Na página que abrir, toca nos <strong>3 pontos</strong> no canto superior direito da tela.</li>
+      <li>Toca em <strong>Compartilhar</strong>.</li>
+      <li>Seleciona o <strong>VavaDaily</strong> — tu cai direto na tua loja.</li>`;
     $('bookmarklet-help').textContent = '';
   } else if (isAndroid) {
     installCard.hidden = false;
