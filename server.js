@@ -81,8 +81,11 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
   );
   app.use(express.json({ limit: '16kb' }));
 
-  const inviteLabel = (req) =>
-    verifyCookie(secret, parseCookies(req.headers.cookie)[INVITE_COOKIE]);
+  const openAccess = env.OPEN_ACCESS === '1';
+  const inviteLabel = (req) => {
+    if (openAccess) return 'convidado';
+    return verifyCookie(secret, parseCookies(req.headers.cookie)[INVITE_COOKIE]);
+  };
   const hasInvite = (req) => Boolean(inviteLabel(req));
   const getSession = (req) => {
     const id = verifyCookie(secret, parseCookies(req.headers.cookie)[SESSION_COOKIE]);

@@ -78,6 +78,21 @@ before(async () => {
 
 after(() => server.close());
 
+test('open access skips the invite gate', async () => {
+  const openApp = createApp({
+    fetchImpl: stubFetch,
+    env: { OPEN_ACCESS: '1', SESSION_SECRET: 'x'.repeat(32), ENCRYPTION_KEY: randomBytes(32).toString('hex') },
+  });
+  const openServer = openApp.listen(0);
+  try {
+    const openBase = `http://127.0.0.1:${openServer.address().port}`;
+    const me = await (await fetch(`${openBase}/api/me`)).json();
+    assert.equal(me.invited, true);
+  } finally {
+    openServer.close();
+  }
+});
+
 test('store requires invite and login', async () => {
   const res = await call('/api/store');
   assert.equal(res.status, 401);
