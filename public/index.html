@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1923" />
+  <title>VavaDaily — tua loja do Valorant</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-v">V</span>avaDaily</div>
+    <div id="wallet" class="wallet" hidden></div>
+  </header>
+
+  <main>
+    <!-- Convite -->
+    <section id="screen-invite" class="screen" hidden>
+      <h1>Convite</h1>
+      <p class="muted">O VavaDaily é só pra convidados. Cola o código que tu recebeu.</p>
+      <form id="invite-form">
+        <input id="invite-code" type="text" autocomplete="off" autocapitalize="off" placeholder="código de convite" required />
+        <button type="submit">Entrar</button>
+      </form>
+      <p id="invite-error" class="error" hidden></p>
+    </section>
+
+    <!-- Login -->
+    <section id="screen-login" class="screen" hidden>
+      <h1>Entrar com a Riot</h1>
+      <ol class="steps">
+        <li>Toca no botão abaixo — abre a página oficial da Riot.</li>
+        <li>Faz login lá (com o código de verificação, se pedir).</li>
+        <li>Depois do login, copia o link inteiro da barra de endereço.</li>
+        <li>Volta aqui, cola o link e toca em <strong>Ver minha loja</strong>.</li>
+      </ol>
+      <a id="riot-link" class="button secondary" target="_blank" rel="noopener">Abrir login da Riot</a>
+      <form id="login-form">
+        <textarea id="login-link" rows="3" placeholder="cola o link aqui" required></textarea>
+        <button type="submit">Ver minha loja</button>
+      </form>
+      <p class="muted small">Tua senha nunca passa por aqui — o login é na página da Riot. O link vale por ~1 hora; a loja fica salva até o reset do dia.</p>
+      <p id="login-error" class="error" hidden></p>
+    </section>
+
+    <!-- Loja -->
+    <section id="screen-store" class="screen" hidden>
+      <div class="store-head">
+        <div>
+          <h1>Loja de hoje</h1>
+          <p class="muted">Reseta em <span id="countdown">--:--:--</span></p>
+        </div>
+        <div class="store-actions">
+          <button id="refresh-btn" class="ghost" type="button">Atualizar</button>
+          <button id="logout-btn" class="ghost" type="button">Sair</button>
+        </div>
+      </div>
+      <div id="store-grid" class="grid"></div>
+
+      <div id="night-market" hidden>
+        <h2>Mercado Noturno</h2>
+        <p class="muted">Termina em <span id="nm-countdown">--:--:--</span></p>
+        <div id="nm-grid" class="grid"></div>
+      </div>
+      <p id="store-error" class="error" hidden></p>
+    </section>
+
+    <section id="screen-loading" class="screen">
+      <div class="grid">
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="muted small">
+    VavaDaily não é afiliado à Riot Games. Feito por Davi Fernandes da Silva.
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

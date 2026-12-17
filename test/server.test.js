@@ -1,0 +1,110 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { createApp } from '../server.js';
+import { VP_UUID } from '../src/riot-store.js';
+
+const LINK =
+  'https://playvalorant.com/opt_in#access_token=eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJwdXVpZCJ9.signature&id_token=eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJwdXVpZCJ9.sig2';
+
+const storefront = {
+  SkinsPanelLayout: {
+    SingleItemStoreOffers: [{ OfferID: 'o1', Cost: { [VP_UUID]: 1775 }, Item: { ItemID: 'skin-1' } }],
+    SingleItemOffersRemainingDurationInSeconds: 3600,
+  },
+};
+
+function stubFetch(url) {
+  const u = String(url);
+  const ok = (body) => ({ ok: true, status: 200, json: async () => body });
+  if (u.includes('entitlements.auth.riotgames.com')) return ok({ entitlements_token: 'ent' });
+  if (u.includes('auth.riotgames.com/userinfo')) return ok({ sub: 'puuid-1' });
+  if (u.includes('riot-geo')) return ok({ affinities: { live: 'br' } });
+  if (u.includes('valorant-api.com/v1/version')) return ok({ data: { riotClientVersion: 'release-test' } });
+  if (u.includes('valorant-api.com/v1/weapons/skinlevels/')) {
+    return ok({ data: { displayName: 'Vandal Glitchpop', displayIcon: 'https://img/x.png', contentTierUuid: 'tier-1' } });
+  }
+  if (u.includes('valorant-api.com/v1/contenttiers/')) {
+    return ok({ data: { displayName: 'Premium', highlightColor: 'd1548dff', displayIcon: null } });
+  }
+  if (u.includes('/store/v3/storefront/')) return ok(storefront);
+  if (u.includes('/store/v1/wallet/')) return ok({ Balances: { [VP_UUID]: 1000 } });
+  return { ok: false, status: 404, json: async () => ({}) };
+}
+
+let server;
+let base;
+let cookie = '';
+
+function absorbCookies(res) {
+  const set = res.headers.getSetCookie?.() ?? [];
+  for (const c of set) {
+    const [pair] = c.split(';');
+    const [name] = pair.split('=');
+    cookie = cookie
+      .split('; ')
+      .filter((p) => p && !p.startsWith(`${name}=`))
+      .concat(pair)
+      .join('; ');
+  }
+}
+
+async function call(path, opts = {}) {
+  const res = await fetch(`${base}${path}`, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', Cookie: cookie, ...(opts.headers ?? {}) },
+  });
+  absorbCookies(res);
+  return res;
+}
+
+before(async () => {
+  const app = createApp({
+    fetchImpl: stubFetch,
+    env: {
+      INVITE_CODE: 'vava2026',
+      SESSION_SECRET: 'test-secret',
+      ENCRYPTION_KEY: randomBytes(32).toString('hex'),
+    },
+  });
+  server = app.listen(0);
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(() => server.close());
+
+test('store requires invite and login', async () => {
+  const res = await call('/api/store');
+  assert.equal(res.status, 401);
+});
+
+test('wrong invite is rejected, right invite unlocks login', async () => {
+  const bad = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: 'nope' }) });
+  assert.equal(bad.status, 403);
+  const good = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: 'vava2026' }) });
+  assert.equal(good.status, 200);
+});
+
+test('login with a valid link then store returns skins', async () => {
+  const login = await call('/api/login', { method: 'POST', body: JSON.stringify({ link: LINK }) });
+  assert.equal(login.status, 200);
+  const res = await call('/api/store');
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.skins[0].name, 'Vandal Glitchpop');
+  assert.equal(body.skins[0].price, 1775);
+  assert.equal(body.wallet.vp, 1000);
+});
+
+test('login with garbage link is a clean 400', async () => {
+  const res = await call('/api/login', { method: 'POST', body: JSON.stringify({ link: 'lixo' }) });
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, 'invalid_link');
+});
+
+test('logout kills the session', async () => {
+  await call('/api/logout', { method: 'POST', body: '{}' });
+  const res = await call('/api/store');
+  assert.equal(res.status, 401);
+});
