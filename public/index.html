@@ -37,10 +37,18 @@
       </ol>
       <a id="riot-link" class="button secondary" target="_blank" rel="noopener">Abrir login da Riot</a>
       <p class="muted small">Pra instalar o favorito (uma vez só, no PC): arrasta este botão pra barra de favoritos do navegador — <a class="button ghost" href="javascript:(function(){var h=location.hash;if(h.indexOf('access_token')>-1){location.href='https://vavadaily.onrender.com/'+h;}else{alert('Faz login na Riot primeiro, depois toca aqui.');}})()">VavaDaily</a></p>
+      <button id="paste-btn" class="button" type="button">Colar link copiado e entrar</button>
       <form id="login-form">
-        <textarea id="login-link" rows="3" placeholder="cola o link aqui" required></textarea>
+        <textarea id="login-link" rows="3" placeholder="ou cola o link aqui" required></textarea>
         <button type="submit">Ver minha loja</button>
       </form>
+      <details class="mobile-help">
+        <summary>No celular, sem copiar e colar</summary>
+        <p class="muted small"><strong>Android:</strong> instala o VavaDaily (menu do Chrome → "Adicionar à tela inicial"). Depois do login na Riot, toca em Compartilhar → VavaDaily. Pronto, tu cai direto na loja.</p>
+        <p class="muted small"><strong>iPhone:</strong> cria um favorito qualquer, edita ele, troca o endereço pelo código abaixo e salva com o nome VavaDaily. Depois do login na Riot, abre esse favorito.</p>
+        <input id="bookmarklet-code" type="text" readonly value="javascript:(function(){var h=location.hash;if(h.indexOf('access_token')>-1){location.href='https://vavadaily.onrender.com/'+h;}else{alert('Faz login na Riot primeiro, depois toca aqui.');}})()" />
+        <button id="copy-bookmarklet" class="ghost" type="button">Copiar código</button>
+      </details>
       <p class="muted small">Tua senha nunca passa por aqui — o login é na página da Riot. O link vale por ~1 hora; a loja fica salva até o reset do dia.</p>
       <p id="login-error" class="error" hidden></p>
     </section>

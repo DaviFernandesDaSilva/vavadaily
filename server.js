@@ -251,6 +251,12 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     res.type('png').set('Cache-Control', 'public, max-age=86400').send(icon);
   });
 
+  // PWA share target: the phone's share sheet lands here with the
+  // Riot redirect URL; the app shell reads it and logs in.
+  app.get('/share', (req, res) => {
+    res.sendFile(fileURLToPath(new URL('./public/index.html', import.meta.url)));
+  });
+
   app.use(express.static(fileURLToPath(new URL('./public', import.meta.url)), { maxAge: '1h' }));
   return app;
 }

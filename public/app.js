@@ -103,6 +103,14 @@ function captureHashLink() {
   if (hash.includes('access_token=')) {
     pendingLink = `https://playvalorant.com/opt_in/${hash}`;
     history.replaceState(null, '', location.pathname + location.search);
+    return;
+  }
+  // PWA share target: /share?url=<riot redirect url>
+  const params = new URLSearchParams(location.search);
+  const shared = params.get('url') ?? params.get('text') ?? '';
+  if (shared.includes('access_token=')) {
+    pendingLink = shared;
+    history.replaceState(null, '', '/');
   }
 }
 
@@ -153,6 +161,30 @@ $('login-form').addEventListener('submit', async (e) => {
   btn.disabled = true;
   await doLogin($('login-link').value.trim());
   btn.disabled = false;
+});
+
+$('paste-btn').addEventListener('click', async () => {
+  showError('login-error', '');
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text.includes('access_token=')) return doLogin(text.trim());
+    $('login-link').value = text;
+    showError('login-error', 'Isso que tu copiou não é o link da Riot. Copia o link inteiro da barra de endereço depois do login.');
+  } catch {
+    showError('login-error', 'O navegador não deixou ler a área de transferência. Cola o link no campo abaixo.');
+    $('login-link').focus();
+  }
+});
+
+$('copy-bookmarklet').addEventListener('click', async () => {
+  const code = $('bookmarklet-code').value;
+  try {
+    await navigator.clipboard.writeText(code);
+    $('copy-bookmarklet').textContent = 'Copiado';
+  } catch {
+    $('bookmarklet-code').select();
+  }
+  setTimeout(() => ($('copy-bookmarklet').textContent = 'Copiar código'), 1500);
 });
 
 $('refresh-btn').addEventListener('click', () => loadStore(true));
