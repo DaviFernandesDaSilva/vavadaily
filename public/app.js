@@ -203,22 +203,15 @@ async function shareStoreImage() {
   try {
     const blob = await buildShareImage();
     if (!blob) return;
-    const file = new File([blob], 'minha-loja-vavadaily.png', { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Minha loja de hoje no VavaDaily' });
-    } else {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'minha-loja-vavadaily.png';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-    }
-  } catch {
-    // User cancelled the share sheet; nothing to do.
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'minha-loja-vavadaily.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Compartilhar';
+    btn.textContent = 'Baixar PNG';
   }
 }
 
