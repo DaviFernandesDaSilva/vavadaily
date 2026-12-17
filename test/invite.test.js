@@ -51,3 +51,23 @@ test('matchInvite returns the person label, legacy label, or null', () => {
   assert.equal(matchInvite('vava-miguel-0000', list, 'vava-2f550l'), null);
   assert.equal(matchInvite('', list, 'vava-2f550l'), null);
 });
+
+import { slugifyName, generateInviteCode, formatInviteCodes } from '../src/invite.js';
+
+test('slugifyName strips accents and spaces', () => {
+  assert.equal(slugifyName('Miguel Ângelo'), 'miguel-angelo');
+  assert.equal(slugifyName('  João!! '), 'joao');
+  assert.equal(slugifyName(''), '');
+});
+
+test('generateInviteCode builds vava-<slug>-<suffix>', () => {
+  const made = generateInviteCode('Miguel', (n) => Buffer.alloc(n, 7));
+  assert.equal(made.label, 'miguel');
+  assert.match(made.code, /^vava-miguel-[a-z0-9]{6}$/);
+  assert.equal(generateInviteCode('!!!', (n) => Buffer.alloc(n)), null);
+});
+
+test('formatInviteCodes round-trips through parseInviteCodes', () => {
+  const list = [{ label: 'miguel', code: 'vava-miguel-7k2p9x' }];
+  assert.deepEqual(parseInviteCodes(formatInviteCodes(list)), list);
+});

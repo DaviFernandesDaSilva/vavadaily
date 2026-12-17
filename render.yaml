@@ -12,6 +12,8 @@ services:
         sync: false
       - key: INVITE_CODES
         sync: false
+      - key: ADMIN_TOKEN
+        sync: false
       - key: SESSION_SECRET
         generateValue: true
       - key: ENCRYPTION_KEY

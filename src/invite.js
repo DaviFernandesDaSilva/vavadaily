@@ -61,3 +61,30 @@ export function createRateLimiter({ max = 10, windowMs = 15 * 60_000 } = {}) {
     },
   };
 }
+
+const SUFFIX_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+/** "Miguel Ângelo" -> "miguel-angelo" */
+export function slugifyName(name) {
+  return String(name ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24);
+}
+
+/** Generate a per-person code: vava-<slug>-<6 random chars>. */
+export function generateInviteCode(name, randomBytesImpl) {
+  const slug = slugifyName(name);
+  if (!slug) return null;
+  const bytes = randomBytesImpl(6);
+  const suffix = [...bytes].map((b) => SUFFIX_ALPHABET[b % SUFFIX_ALPHABET.length]).join('');
+  return { label: slug, code: `vava-${slug}-${suffix}` };
+}
+
+/** Serialize the list back to the INVITE_CODES env format. */
+export function formatInviteCodes(list) {
+  return (list ?? []).map(({ label, code }) => `${label}:${code}`).join(',');
+}

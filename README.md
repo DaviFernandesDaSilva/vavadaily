@@ -34,6 +34,13 @@ npm test
 4. Deploy. No plano free o primeiro acesso do dia pode demorar ~1 minuto
    (o serviço acorda do sleep).
 
+## Admin de convites
+
+Em `/admin` (página não listada, protegida por `ADMIN_TOKEN`) tu gera e
+revoga códigos por pessoa. Códigos gerados valem na hora; pra persistir
+após reinícios, cola a linha que a página mostra na variável
+`INVITE_CODES` do Render.
+
 ## Segurança
 
 - Login só pelo link OAuth da Riot — o app nunca vê senha.

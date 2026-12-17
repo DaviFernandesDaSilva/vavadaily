@@ -2,7 +2,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { matchInvite, parseInviteCodes, createRateLimiter } from './src/invite.js';
+import { matchInvite, parseInviteCodes, createRateLimiter, generateInviteCode, formatInviteCodes } from './src/invite.js';
 import { createSessionStore, encryptSsid, decryptSsid, signCookie, verifyCookie } from './src/session.js';
 import { extractTokens, exchangeTokens, AuthError } from './src/riot-auth.js';
 import { fetchStore } from './src/riot-store.js';
@@ -43,6 +43,9 @@ function setCookie(res, name, value, maxAgeSec) {
 export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
   const inviteCode = env.INVITE_CODE ?? '';
   const inviteCodes = parseInviteCodes(env.INVITE_CODES);
+  const adminToken = env.ADMIN_TOKEN ?? '';
+  const generatedCodes = []; // admin-generated, in memory until pasted into Render env
+  const allCodes = () => [...inviteCodes, ...generatedCodes];
   const secret = env.SESSION_SECRET ?? randomBytes(32).toString('hex');
   const key = env.ENCRYPTION_KEY
     ? Buffer.from(env.ENCRYPTION_KEY, 'hex')
@@ -93,7 +96,7 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     if (!limiter.allow(req.ip)) {
       return res.status(429).json({ error: 'rate_limited', message: 'Muitas tentativas. Espera um pouco.' });
     }
-    const label = matchInvite(req.body?.code, inviteCodes, inviteCode);
+    const label = matchInvite(req.body?.code, allCodes(), inviteCode);
     if (!label) {
       return res.status(403).json({ error: 'bad_invite', message: 'Código de convite inválido.' });
     }
@@ -159,11 +162,63 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     }
   });
 
+  // --- Admin (secret code generator) ---
+  const ADMIN_COOKIE = 'vavadaily_admin';
+  const adminLimiter = createRateLimiter({ max: 5, windowMs: 15 * 60_000 });
+  const isAdmin = (req) =>
+    Boolean(adminToken) && verifyCookie(secret, parseCookies(req.headers.cookie)[ADMIN_COOKIE]) === 'admin';
+
+  app.post('/api/admin/login', (req, res) => {
+    if (!adminToken) return res.status(404).json({ error: 'not_found' });
+    if (!adminLimiter.allow(req.ip)) {
+      return res.status(429).json({ error: 'rate_limited', message: 'Muitas tentativas. Espera um pouco.' });
+    }
+    if (!matchInvite(req.body?.token, [{ label: 'admin', code: adminToken }], '')) {
+      return res.status(403).json({ error: 'bad_token', message: 'Token inválido.' });
+    }
+    setCookie(res, ADMIN_COOKIE, signCookie(secret, 'admin'), 3600);
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/codes', (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: 'admin_required' });
+    res.json({
+      env: inviteCodes,
+      generated: generatedCodes,
+      envString: formatInviteCodes(allCodes()),
+    });
+  });
+
+  app.post('/api/admin/codes', (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: 'admin_required' });
+    const made = generateInviteCode(req.body?.name, (n) => randomBytes(n));
+    if (!made) return res.status(400).json({ error: 'bad_name', message: 'Nome inválido.' });
+    if (allCodes().some((c) => c.label === made.label)) {
+      return res.status(409).json({ error: 'exists', message: 'Já existe código pra esse nome.' });
+    }
+    generatedCodes.push(made);
+    res.json({ ...made, envString: formatInviteCodes(allCodes()) });
+  });
+
+  app.delete('/api/admin/codes/:label', (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: 'admin_required' });
+    const idx = generatedCodes.findIndex((c) => c.label === req.params.label);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'not_generated', message: 'Esse código é fixo no Render; remove de lá.' });
+    }
+    generatedCodes.splice(idx, 1);
+    res.json({ ok: true, envString: formatInviteCodes(allCodes()) });
+  });
+
   app.post('/api/logout', (req, res) => {
     const id = verifyCookie(secret, parseCookies(req.headers.cookie)[SESSION_COOKIE]);
     if (id) sessions.destroy(id);
     setCookie(res, SESSION_COOKIE, '', 0);
     res.json({ ok: true });
+  });
+
+  app.get('/admin', (req, res) => {
+    res.sendFile(fileURLToPath(new URL('./public/admin.html', import.meta.url)));
   });
 
   app.get('/icons/icon-:size.png', (req, res) => {
