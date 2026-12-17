@@ -119,3 +119,41 @@ button.ghost { background: transparent; border: 1px solid var(--border); color: 
 .skeleton { border-top-color: var(--border); background: linear-gradient(100deg, var(--panel) 40%, var(--panel-2) 50%, var(--panel) 60%); background-size: 200% 100%; animation: shine 1.2s infinite; }
 @keyframes shine { from { background-position: 120% 0; } to { background-position: -80% 0; } }
 [hidden] { display: none !important; }
+
+
+.flow-card {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: card-in .35s ease both;
+}
+.flow-card button { width: 100%; }
+.flow-card.return { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,27,48,.18); }
+
+#riot-link { width: 100%; margin-top: 6px; font-size: 18px; padding: 16px; }
+
+.steps { list-style: none; padding: 0; margin: 16px 0 6px; counter-reset: step; }
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 10px 0 10px 48px;
+  line-height: 1.45;
+  border-bottom: 1px dashed var(--border);
+}
+.steps li:last-child { border-bottom: 0; }
+.steps li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 8px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+
+details.mobile-help { margin-top: 18px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+details.mobile-help summary { cursor: pointer; font-weight: 700; }
+details.mobile-help > * { margin-top: 10px; }

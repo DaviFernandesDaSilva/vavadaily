@@ -297,8 +297,78 @@ async function doLogin(link) {
   show('login');
 }
 
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  setupFlow();
+});
+
+function setupFlow() {
+  const steps = $('flow-steps');
+  const installCard = $('install-card');
+  const riotLink = $('riot-link');
+  // Same tab on touch devices so the back button returns here.
+  if (isTouch) riotLink.removeAttribute('target');
+  else riotLink.setAttribute('target', '_blank');
+
+  if (isAndroid && isStandalone) {
+    installCard.hidden = true;
+    steps.innerHTML = `
+      <li>Toca em <strong>Entrar com a Riot</strong> e faz login na página oficial.</li>
+      <li>Na página que abrir depois do login, toca em <strong>Compartilhar → VavaDaily</strong>.</li>
+      <li>Pronto: tu cai direto na tua loja.</li>`;
+    $('bookmarklet-help').textContent = '';
+  } else if (isAndroid) {
+    installCard.hidden = false;
+    $('install-manual').hidden = Boolean(installPrompt);
+    steps.innerHTML = `
+      <li>Toca em <strong>Entrar com a Riot</strong> e faz login na página oficial.</li>
+      <li>Na página que abrir, <strong>copia o link</strong> da barra de endereço (toque longo → Copiar).</li>
+      <li>Volta pra cá com o botão voltar — a gente detecta o link e entra sozinho.</li>`;
+    $('bookmarklet-help').textContent = 'Sem instalar: o caminho de copiar o link e voltar funciona igual.';
+  } else if (isIOS) {
+    installCard.hidden = true;
+    steps.innerHTML = `
+      <li>Toca em <strong>Entrar com a Riot</strong> e faz login na página oficial.</li>
+      <li>Na página que abrir, <strong>copia o link</strong> da barra de endereço.</li>
+      <li>Volta pra cá e toca em <strong>Entrar com o link copiado</strong>.</li>`;
+    $('bookmarklet-help').textContent = 'Pra pular o copiar e colar no iPhone: cria um favorito qualquer, edita ele, troca o endereço pelo código abaixo e salva como VavaDaily. Depois do login, é só abrir esse favorito.';
+  } else {
+    installCard.hidden = true;
+    steps.innerHTML = `
+      <li>Clica em <strong>Entrar com a Riot</strong> e faz login na página oficial.</li>
+      <li>Na página que abrir depois do login, clica no favorito <strong>VavaDaily</strong> — tu cai direto na loja.</li>
+      <li>Sem o favorito: copia o link da barra de endereço e volta aqui.</li>`;
+    $('bookmarklet-help').textContent = 'Instala o favorito uma vez só, arrastando o botão abaixo pra barra de favoritos.';
+  }
+}
+
+async function tryAutoClipboard() {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text.includes('access_token=')) return doLogin(text.trim());
+  } catch {
+    // Clipboard needs a tap; the return banner covers it.
+  }
+  $('return-banner').hidden = false;
+}
+
+function handleRiotReturn() {
+  if (sessionStorage.getItem('vava-awaiting') !== '1') return;
+  sessionStorage.removeItem('vava-awaiting');
+  show('login');
+  tryAutoClipboard();
+}
+
 async function boot() {
   captureHashLink();
+  setupFlow();
   $('riot-link').href = RIOT_AUTHORIZE;
   const { body } = await api('/api/me');
   window.__vavaName = body.name;
@@ -306,6 +376,7 @@ async function boot() {
   if (body.loggedIn) return loadStore();
   if (pendingLink) return doLogin(pendingLink);
   show('login');
+  handleRiotReturn();
 }
 
 $('invite-form').addEventListener('submit', async (e) => {
@@ -329,6 +400,37 @@ $('login-form').addEventListener('submit', async (e) => {
   btn.disabled = true;
   await doLogin($('login-link').value.trim());
   btn.disabled = false;
+});
+
+$('riot-link').addEventListener('click', () => {
+  sessionStorage.setItem('vava-awaiting', '1');
+});
+
+$('install-btn').addEventListener('click', async () => {
+  if (!installPrompt) {
+    $('install-manual').hidden = false;
+    return;
+  }
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => {});
+  installPrompt = null;
+  setupFlow();
+});
+
+$('return-paste-btn').addEventListener('click', async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text.includes('access_token=')) return doLogin(text.trim());
+    showError('login-error', 'Não achei o link da Riot no que tu copiou. Copia o link inteiro da página depois do login.');
+  } catch {
+    showError('login-error', 'O navegador não deixou ler a área de transferência. Cola o link em "Outras formas de entrar".');
+  }
+});
+
+window.addEventListener('pageshow', () => {
+  if (sessionStorage.getItem('vava-awaiting') === '1' && !document.getElementById('screen-login').hidden) {
+    handleRiotReturn();
+  }
 });
 
 $('paste-btn').addEventListener('click', async () => {
