@@ -48,7 +48,182 @@ function cardHtml(skin, night = false, i = 0) {
   </article>`;
 }
 
+let currentStore = null;
+
+function loadImg(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const words = String(text).split(' ');
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = w;
+    } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 2);
+}
+
+async function drawCard(ctx, skin, x, y, w, h, night = false) {
+  const color = skin.tier?.color ?? '#e81b30';
+  ctx.fillStyle = '#1d0d11';
+  ctx.strokeStyle = '#3d1a21';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 18);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, 10, 5);
+  ctx.fill();
+
+  if (skin.image) {
+    const img = await loadImg(`/img?u=${encodeURIComponent(skin.image)}`);
+    if (img) {
+      const maxW = w - 40;
+      const maxH = 150;
+      const scale = Math.min(maxW / img.width, maxH / img.height);
+      const iw = img.width * scale;
+      const ih = img.height * scale;
+      ctx.drawImage(img, x + (w - iw) / 2, y + 30 + (maxH - ih) / 2, iw, ih);
+    }
+  }
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = color;
+  ctx.font = '800 24px Manrope, sans-serif';
+  ctx.fillText((skin.tier?.name ?? '').toUpperCase(), x + 24, y + 222);
+
+  ctx.fillStyle = '#f3ecec';
+  ctx.font = '800 31px Manrope, sans-serif';
+  const lines = wrapText(ctx, skin.name, w - 48);
+  lines.forEach((line, i) => ctx.fillText(line, x + 24, y + 262 + i * 38));
+
+  ctx.fillStyle = '#ffd166';
+  ctx.font = '800 32px Manrope, sans-serif';
+  const price = night ? `${skin.discountPrice} VP  (-${skin.discountPercent}%)` : `${skin.price} VP`;
+  ctx.fillText(price, x + 24, y + h - 26);
+}
+
+async function buildShareImage() {
+  const store = currentStore;
+  if (!store) return null;
+  await document.fonts.ready;
+  const W = 1080;
+  const cardW = 492;
+  const cardH = 380;
+  const gap = 24;
+  const headerH = 190;
+  const nm = store.nightMarket?.offers?.length ? store.nightMarket.offers.slice(0, 4) : [];
+  const H = headerH + cardH * 2 + gap + (nm.length ? 90 + cardH : 0) + 110;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#1a0a0e');
+  grad.addColorStop(1, '#100709');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(232,27,48,.14)';
+  ctx.beginPath();
+  ctx.arc(W - 60, -40, 260, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.textAlign = 'left';
+  ctx.font = '800 54px Manrope, sans-serif';
+  ctx.fillStyle = '#e81b30';
+  ctx.fillText('V', 48, 92);
+  const vWidth = ctx.measureText('V').width;
+  ctx.fillStyle = '#f3ecec';
+  ctx.fillText('avaDaily', 48 + vWidth, 92);
+
+  const today = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  ctx.font = '700 30px Manrope, sans-serif';
+  ctx.fillStyle = '#c4a3a8';
+  ctx.fillText(`Minha loja de hoje · ${today}`, 48, 142);
+
+  if (store.wallet?.vp != null) {
+    ctx.textAlign = 'right';
+    ctx.font = '800 30px Manrope, sans-serif';
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText(`${store.wallet.vp} VP`, W - 48, 92);
+    ctx.fillStyle = '#7ee0c2';
+    ctx.fillText(`${store.wallet.radianite} Radianite`, W - 48, 142);
+  }
+
+  const x0 = 48;
+  const y0 = headerH;
+  for (let i = 0; i < store.skins.length; i++) {
+    const x = x0 + (i % 2) * (cardW + gap);
+    const y = y0 + Math.floor(i / 2) * (cardH + gap);
+    await drawCard(ctx, store.skins[i], x, y, cardW, cardH);
+  }
+
+  let footerY = y0 + cardH * 2 + gap + 64;
+  if (nm.length) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f3ecec';
+    ctx.font = '800 34px Manrope, sans-serif';
+    ctx.fillText('Mercado Noturno', x0, footerY);
+    const nmY = footerY + 26;
+    for (let i = 0; i < nm.length; i++) {
+      const x = x0 + (i % 2) * (cardW + gap);
+      const y = nmY + Math.floor(i / 2) * (cardH + gap);
+      await drawCard(ctx, nm[i], x, y, cardW, cardH, true);
+    }
+    footerY = nmY + cardH * Math.ceil(nm.length / 2) + gap * (Math.ceil(nm.length / 2) - 1) + 64;
+  }
+
+  ctx.textAlign = 'center';
+  ctx.font = '700 26px Manrope, sans-serif';
+  ctx.fillStyle = '#c4a3a8';
+  ctx.fillText('vavadaily.onrender.com', W / 2, footerY);
+
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+
+async function shareStoreImage() {
+  const btn = $('share-img-btn');
+  btn.disabled = true;
+  btn.textContent = 'Gerando...';
+  try {
+    const blob = await buildShareImage();
+    if (!blob) return;
+    const file = new File([blob], 'minha-loja-vavadaily.png', { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Minha loja de hoje no VavaDaily' });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'minha-loja-vavadaily.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+  } catch {
+    // User cancelled the share sheet; nothing to do.
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Compartilhar';
+  }
+}
+
 function renderStore(store) {
+  currentStore = store;
   $('store-grid').innerHTML = store.skins.map((s, i) => cardHtml(s, false, i)).join('');
   if (window.__vavaName && window.__vavaName !== 'convidado') {
     document.querySelector('#screen-store h1').textContent = `Loja de hoje, ${window.__vavaName}`;
@@ -187,6 +362,7 @@ $('copy-bookmarklet').addEventListener('click', async () => {
   setTimeout(() => ($('copy-bookmarklet').textContent = 'Copiar código'), 1500);
 });
 
+$('share-img-btn').addEventListener('click', shareStoreImage);
 $('refresh-btn').addEventListener('click', () => loadStore(true));
 
 $('logout-btn').addEventListener('click', async () => {
