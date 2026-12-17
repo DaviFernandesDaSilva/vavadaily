@@ -125,8 +125,12 @@ async function buildShareImage() {
   const cardH = 380;
   const gap = 24;
   const headerH = 190;
-  const nm = store.nightMarket?.offers?.length ? store.nightMarket.offers.slice(0, 4) : [];
-  const H = headerH + cardH * 2 + gap + (nm.length ? 90 + cardH : 0) + 110;
+  const nm = store.nightMarket?.offers?.length ? store.nightMarket.offers.slice(0, 6) : [];
+  const dailyRows = Math.ceil(store.skins.length / 2);
+  const nmRows = Math.ceil(nm.length / 2);
+  const dailyH = dailyRows * cardH + (dailyRows - 1) * gap;
+  const nmH = nm.length ? 90 + nmRows * cardH + (nmRows - 1) * gap : 0;
+  const H = headerH + dailyH + nmH + 110;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -173,7 +177,7 @@ async function buildShareImage() {
     await drawCard(ctx, store.skins[i], x, y, cardW, cardH);
   }
 
-  let footerY = y0 + cardH * 2 + gap + 64;
+  let footerY = y0 + dailyH + 64;
   if (nm.length) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#f3ecec';
@@ -185,7 +189,7 @@ async function buildShareImage() {
       const y = nmY + Math.floor(i / 2) * (cardH + gap);
       await drawCard(ctx, nm[i], x, y, cardW, cardH, true);
     }
-    footerY = nmY + cardH * Math.ceil(nm.length / 2) + gap * (Math.ceil(nm.length / 2) - 1) + 64;
+    footerY = nmY + nmRows * cardH + (nmRows - 1) * gap + 64;
   }
 
   ctx.textAlign = 'center';
