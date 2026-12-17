@@ -80,15 +80,27 @@ export async function fetchStore(fetchImpl, { accessToken, entitlementToken, puu
     'X-Riot-ClientVersion': await clientVersion(fetchImpl),
   };
 
-  const storeRes = await fetchImpl(`https://pd.${shard}.a.pvp.net/store/v3/storefront/${puuid}`, {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: '{}',
-  });
+  let storeRes;
+  try {
+    storeRes = await fetchImpl(`https://pd.${shard}.a.pvp.net/store/v3/storefront/${puuid}`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+  } catch (err) {
+    console.error('[store] storefront v3 network error:', err.cause?.code ?? err.message);
+    try {
+      storeRes = await fetchImpl(`https://pd.${shard}.a.pvp.net/store/v2/storefront/${puuid}`, { headers });
+    } catch (err2) {
+      console.error('[store] storefront v2 network error:', err2.cause?.code ?? err2.message);
+      throw new AuthError('riot_unavailable', 'A Riot não respondeu agora. Tenta de novo em instantes.');
+    }
+  }
   if (storeRes.status === 401 || storeRes.status === 403) {
     throw new AuthError('token_expired', 'Tua sessão da Riot expirou. Cola um link novo.');
   }
   if (!storeRes.ok) {
+    console.error('[store] storefront status:', storeRes.status);
     throw new AuthError('riot_unavailable', 'A Riot não respondeu agora. Tenta de novo em instantes.');
   }
   const payload = await storeRes.json();
