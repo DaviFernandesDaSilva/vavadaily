@@ -71,8 +71,12 @@ async function clientVersion(fetchImpl) {
   return 'release-13.02-shipping-17-5277781';
 }
 
+// Riot shards: only na/eu/ap/kr exist as pd hosts; br and latam
+// accounts are served by the na shard (pd.br.a.pvp.net is NXDOMAIN).
+const SHARD_BY_REGION = { br: 'na', latam: 'na', na: 'na', eu: 'eu', ap: 'ap', kr: 'kr' };
+
 export async function fetchStore(fetchImpl, { accessToken, entitlementToken, puuid, region }, enrich) {
-  const shard = region || 'br';
+  const shard = SHARD_BY_REGION[region] ?? 'na';
   const headers = {
     Authorization: `Bearer ${accessToken}`,
     'X-Riot-Entitlements-JWT': entitlementToken,

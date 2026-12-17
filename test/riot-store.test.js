@@ -75,7 +75,7 @@ test('fetchStore posts to the shard storefront and reads wallet', async () => {
   assert.equal(out.wallet.vp, 2500);
   assert.equal(out.skins.length, 2);
   const storeCall = calls.find((c) => c.url.includes('storefront'));
-  assert.match(storeCall.url, /pd\.br\.a\.pvp\.net/);
+  assert.match(storeCall.url, /pd\.na\.a\.pvp\.net/);
   assert.equal(storeCall.opts.headers['X-Riot-ClientVersion'], 'release-test');
 });
 
