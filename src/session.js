@@ -23,12 +23,11 @@ export function decryptSsid(key, payload) {
   }
 }
 
-/** In-memory sessions. A process restart drops every session by design. */
+/** In-memory sessions (dev/tests fallback). Async interface, same as Turso. */
 export function createSessionStore({ ttlMs = 7 * 24 * 3600_000, maxSessions = 1000 } = {}) {
   const sessions = new Map();
   return {
-    create(data) {
-      // Bound memory: evict the oldest sessions beyond the cap.
+    async create(data) {
       while (sessions.size >= maxSessions) {
         sessions.delete(sessions.keys().next().value);
       }
@@ -36,7 +35,7 @@ export function createSessionStore({ ttlMs = 7 * 24 * 3600_000, maxSessions = 10
       sessions.set(id, { ...data, expiresAt: Date.now() + ttlMs });
       return id;
     },
-    get(id) {
+    async get(id) {
       const s = sessions.get(id);
       if (!s) return null;
       if (Date.now() > s.expiresAt) {
@@ -45,8 +44,89 @@ export function createSessionStore({ ttlMs = 7 * 24 * 3600_000, maxSessions = 10
       }
       return s;
     },
-    destroy(id) {
+    async update(id, patch) {
+      const s = sessions.get(id);
+      if (s) Object.assign(s, patch);
+    },
+    async destroy(id) {
       sessions.delete(id);
+    },
+  };
+}
+
+/**
+ * Turso (libSQL) sessions for serverless hosting, where process memory
+ * does not persist between requests. Tokens arrive already AES-256-GCM
+ * encrypted; the database only ever holds ciphertext.
+ */
+export function createTursoSessionStore(client, { ttlMs = 7 * 24 * 3600_000 } = {}) {
+  let ready = null;
+  const init = () => {
+    ready ??= (async () => {
+      await client.execute(`CREATE TABLE IF NOT EXISTS sessions (
+        id TEXT PRIMARY KEY,
+        puuid TEXT NOT NULL,
+        region TEXT NOT NULL,
+        player_name TEXT,
+        player_tag TEXT,
+        access_token_enc TEXT NOT NULL,
+        entitlement_enc TEXT NOT NULL,
+        token_expires_at INTEGER NOT NULL,
+        cached_store TEXT,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+      )`);
+      await client.execute('CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at)');
+    })();
+    return ready;
+  };
+  const rowToSession = (r) => ({
+    puuid: r.puuid,
+    region: r.region,
+    player: r.player_name ? { name: r.player_name, tag: r.player_tag } : null,
+    accessTokenEnc: r.access_token_enc,
+    entitlementEnc: r.entitlement_enc,
+    tokenExpiresAt: Number(r.token_expires_at),
+    cachedStore: r.cached_store ? JSON.parse(r.cached_store) : null,
+    expiresAt: Number(r.expires_at),
+  });
+  return {
+    async create(data) {
+      await init();
+      const now = Date.now();
+      await client.execute({ sql: 'DELETE FROM sessions WHERE expires_at < ?', args: [now] });
+      const id = randomBytes(32).toString('base64url');
+      await client.execute({
+        sql: `INSERT INTO sessions (id, puuid, region, player_name, player_tag, access_token_enc, entitlement_enc, token_expires_at, cached_store, created_at, expires_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+        args: [id, data.puuid, data.region, data.player?.name ?? null, data.player?.tag ?? null,
+               data.accessTokenEnc, data.entitlementEnc, data.tokenExpiresAt, now, now + ttlMs],
+      });
+      return id;
+    },
+    async get(id) {
+      await init();
+      const res = await client.execute({ sql: 'SELECT * FROM sessions WHERE id = ?', args: [id] });
+      const row = res.rows[0];
+      if (!row) return null;
+      if (Date.now() > Number(row.expires_at)) {
+        await client.execute({ sql: 'DELETE FROM sessions WHERE id = ?', args: [id] });
+        return null;
+      }
+      return rowToSession(row);
+    },
+    async update(id, patch) {
+      await init();
+      if ('cachedStore' in patch) {
+        await client.execute({
+          sql: 'UPDATE sessions SET cached_store = ? WHERE id = ?',
+          args: [patch.cachedStore ? JSON.stringify(patch.cachedStore) : null, id],
+        });
+      }
+    },
+    async destroy(id) {
+      await init();
+      await client.execute({ sql: 'DELETE FROM sessions WHERE id = ?', args: [id] });
     },
   };
 }

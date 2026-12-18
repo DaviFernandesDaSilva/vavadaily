@@ -3,7 +3,8 @@ import helmet from 'helmet';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createRateLimiter } from './src/rate-limit.js';
-import { createSessionStore, encryptSsid, decryptSsid, signCookie, verifyCookie } from './src/session.js';
+import { createSessionStore, createTursoSessionStore, encryptSsid, decryptSsid, signCookie, verifyCookie } from './src/session.js';
+import { createClient } from '@libsql/client';
 import { extractTokens, exchangeTokens, AuthError } from './src/riot-auth.js';
 import { fetchStore } from './src/riot-store.js';
 import { createSkinCache } from './src/skins.js';
@@ -48,7 +49,9 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     : randomBytes(32);
   if (key.length !== 32) throw new Error('ENCRYPTION_KEY must be 64 hex chars (32 bytes).');
 
-  const sessions = createSessionStore({});
+  const sessions = env.TURSO_DATABASE_URL
+    ? createTursoSessionStore(createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN }))
+    : createSessionStore({});
   const loginLimiter = createRateLimiter({ max: 10, windowMs: 15 * 60_000 });
   const skins = createSkinCache(fetchImpl);
 
@@ -76,13 +79,15 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
   );
   app.use(express.json({ limit: '16kb' }));
 
-  const getSession = (req) => {
+  const getSession = async (req) => {
     const id = verifyCookie(secret, parseCookies(req.headers.cookie)[SESSION_COOKIE]);
-    return id ? sessions.get(id) : null;
+    if (!id) return null;
+    const session = await sessions.get(id);
+    return session ? { ...session, id } : null;
   };
 
-  app.get('/api/me', (req, res) => {
-    res.json({ loggedIn: Boolean(getSession(req)) });
+  app.get('/api/me', async (req, res) => {
+    res.json({ loggedIn: Boolean(await getSession(req)) });
   });
 
   app.post('/api/login', async (req, res) => {
@@ -92,7 +97,7 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     try {
       const tokens = extractTokens(req.body?.link);
       const { entitlementToken, puuid, region, player } = await exchangeTokens(fetchImpl, tokens);
-      const id = sessions.create({
+      const id = await sessions.create({
         puuid,
         region,
         player,
@@ -112,7 +117,7 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
   });
 
   app.get('/api/store', async (req, res) => {
-    const session = getSession(req);
+    const session = await getSession(req);
     if (!session) return res.status(401).json({ error: 'login_required' });
 
     const force = req.query.refresh === '1';
@@ -134,7 +139,7 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
         skins.skinInfo,
       );
       store.player = session.player ?? null;
-      session.cachedStore = store;
+      await sessions.update(session.id, { cachedStore: store });
       res.json(store);
     } catch (err) {
       if (err instanceof AuthError) {
@@ -144,9 +149,9 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     }
   });
 
-  app.post('/api/logout', (req, res) => {
+  app.post('/api/logout', async (req, res) => {
     const id = verifyCookie(secret, parseCookies(req.headers.cookie)[SESSION_COOKIE]);
-    if (id) sessions.destroy(id);
+    if (id) await sessions.destroy(id);
     setCookie(res, SESSION_COOKIE, '', 0);
     res.json({ ok: true });
   });
