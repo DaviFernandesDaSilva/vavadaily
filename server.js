@@ -10,6 +10,7 @@ import { fetchStore } from './src/riot-store.js';
 import { createSkinCache } from './src/skins.js';
 import { FONTS } from './src/fonts.js';
 import { TUTORIAL_MP4_B64, TUTORIAL_POSTER_B64 } from './src/tutorial.js';
+import { OG_PNG_B64 } from './src/og.js';
 import { ICONS } from './src/icons.js';
 
 const SESSION_COOKIE = 'vavadaily_session';
@@ -199,6 +200,13 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     }
     res.set('Content-Length', String(tutorialVideo.length));
     res.send(tutorialVideo);
+  });
+
+  const ogPng = Buffer.from(OG_PNG_B64, 'base64');
+  app.get('/og.png', (req, res) => {
+    res.set('Content-Type', 'image/png');
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.send(ogPng);
   });
 
   app.get('/tutorial-poster.jpg', (req, res) => {
