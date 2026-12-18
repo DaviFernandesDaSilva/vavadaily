@@ -280,6 +280,14 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     res.send(tutorialPoster);
   });
 
+  app.get('/fonts/barlow-:weight.ttf', (req, res) => {
+    const b64 = FONTS[`barlow-${req.params.weight}`];
+    if (!b64) return res.status(404).end();
+    res.set('Content-Type', 'font/ttf');
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(Buffer.from(b64, 'base64'));
+  });
+
   app.get('/fonts/manrope-:weight.ttf', (req, res) => {
     const b64 = FONTS[req.params.weight];
     if (!b64) return res.status(404).end();

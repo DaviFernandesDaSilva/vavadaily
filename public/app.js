@@ -40,9 +40,9 @@ function cardHtml(skin, night = false, i = 0) {
     ? `<span class="old">${skin.price}</span>${skin.discountPrice} VP <span class="discount">-${skin.discountPercent}%</span>`
     : `${skin.price} VP`;
   const img = skin.image ? `<img src="/img?u=${encodeURIComponent(skin.image)}" alt="" loading="lazy" />` : '';
-  return `<article class="card" style="--i:${i};border-top-color:${color}">
+  return `<article class="card" style="--i:${i};--tier:${color}">
     <div class="img-wrap">${img}</div>
-    <div class="tier" style="color:${color}">${skin.tier?.name ?? ''}</div>
+    <div class="tier">${skin.tier?.name ?? ''}</div>
     <div class="name">${skin.name}</div>
     <div class="price">${price}</div>
   </article>`;
@@ -75,18 +75,21 @@ function wrapText(ctx, text, maxWidth) {
 }
 
 async function drawCard(ctx, skin, x, y, w, h, night = false) {
-  const color = skin.tier?.color ?? '#e81b30';
-  ctx.fillStyle = '#1d0d11';
-  ctx.strokeStyle = '#3d1a21';
-  ctx.lineWidth = 2;
+  const color = skin.tier?.color ?? '#ff4655';
+  // Diagonal-cut panel (top-right corner), tier bar on the left edge —
+  // mirrors the on-screen card.
+  const cut = 26;
+  ctx.fillStyle = '#171014';
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 18);
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w - cut, y);
+  ctx.lineTo(x + w, y + cut);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
   ctx.fill();
-  ctx.stroke();
   ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, 10, 5);
-  ctx.fill();
+  ctx.fillRect(x, y, 10, h);
 
   if (skin.image) {
     const img = await loadImg(`/img?u=${encodeURIComponent(skin.image)}`);
@@ -102,16 +105,16 @@ async function drawCard(ctx, skin, x, y, w, h, night = false) {
 
   ctx.textAlign = 'left';
   ctx.fillStyle = color;
-  ctx.font = '800 24px Manrope, sans-serif';
-  ctx.fillText((skin.tier?.name ?? '').toUpperCase(), x + 24, y + 222);
+  ctx.font = '700 25px "Barlow Condensed", Manrope, sans-serif';
+  ctx.fillText((skin.tier?.name ?? '').toUpperCase(), x + 28, y + 222);
 
-  ctx.fillStyle = '#f3ecec';
-  ctx.font = '800 31px Manrope, sans-serif';
-  const lines = wrapText(ctx, skin.name, w - 48);
-  lines.forEach((line, i) => ctx.fillText(line, x + 24, y + 262 + i * 38));
+  ctx.fillStyle = '#ece8e1';
+  ctx.font = '700 40px "Barlow Condensed", Manrope, sans-serif';
+  const lines = wrapText(ctx, skin.name.toUpperCase(), w - 56);
+  lines.forEach((line, i) => ctx.fillText(line, x + 28, y + 266 + i * 42));
 
   ctx.fillStyle = '#ffd166';
-  ctx.font = '800 32px Manrope, sans-serif';
+  ctx.font = '700 42px "Barlow Condensed", Manrope, sans-serif';
   const price = night ? `${skin.discountPrice} VP  (-${skin.discountPercent}%)` : `${skin.price} VP`;
   ctx.fillText(price, x + 24, y + h - 26);
 }
@@ -137,27 +140,29 @@ async function buildShareImage() {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, '#1a0a0e');
-  grad.addColorStop(1, '#100709');
-  ctx.fillStyle = grad;
+  ctx.fillStyle = '#0e0a0c';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(232,27,48,.14)';
+  // Red diagonal slash, echoing the on-screen identity.
+  ctx.fillStyle = '#ff4655';
   ctx.beginPath();
-  ctx.arc(W - 60, -40, 260, 0, Math.PI * 2);
+  ctx.moveTo(W - 330, 0);
+  ctx.lineTo(W - 270, 0);
+  ctx.lineTo(W - 350, 120);
+  ctx.lineTo(W - 410, 120);
+  ctx.closePath();
   ctx.fill();
 
   ctx.textAlign = 'left';
-  ctx.font = '800 54px Manrope, sans-serif';
-  ctx.fillStyle = '#e81b30';
-  ctx.fillText('V', 48, 92);
+  ctx.font = '700 62px "Barlow Condensed", Manrope, sans-serif';
+  ctx.fillStyle = '#ff4655';
+  ctx.fillText('V', 48, 94);
   const vWidth = ctx.measureText('V').width;
-  ctx.fillStyle = '#f3ecec';
-  ctx.fillText('avaDaily', 48 + vWidth, 92);
+  ctx.fillStyle = '#ece8e1';
+  ctx.fillText('AVADAILY', 48 + vWidth, 94);
 
   const today = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   ctx.font = '700 30px Manrope, sans-serif';
-  ctx.fillStyle = '#c4a3a8';
+  ctx.fillStyle = '#a89a9d';
   ctx.fillText(store.player?.name ? `Loja de ${store.player.name} · ${today}` : `Minha loja de hoje · ${today}`, 48, 142);
 
   if (store.wallet?.vp != null) {
