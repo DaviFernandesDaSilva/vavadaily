@@ -57,7 +57,7 @@
       <details class="mobile-help">
         <summary>Outras formas de entrar</summary>
         <p class="muted small" id="bookmarklet-help"></p>
-        <p class="muted small">No PC: arrasta este botão pra barra de favoritos — <a class="button ghost" href="javascript:(function(){var h=location.hash;if(h.indexOf('access_token')>-1){location.href='https://vavadaily.onrender.com/'+h;}else{alert('Faz login na Riot primeiro, depois toca aqui.');}})()">VavaDaily</a></p>
+        <p class="muted small">No PC: arrasta este botão pra barra de favoritos — <a id="bookmarklet-link" class="button ghost" href="javascript:(function(){var h=location.hash;if(h.indexOf('access_token')>-1){location.href='https://vavadaily.onrender.com/'+h;}else{alert('Faz login na Riot primeiro, depois toca aqui.');}})()">VavaDaily</a></p>
         <input id="bookmarklet-code" type="text" readonly value="javascript:(function(){var h=location.hash;if(h.indexOf('access_token')>-1){location.href='https://vavadaily.onrender.com/'+h;}else{alert('Faz login na Riot primeiro, depois toca aqui.');}})()" />
         <button id="copy-bookmarklet" class="ghost" type="button">Copiar código do favorito</button>
         <button id="paste-btn" class="button secondary" type="button">Colar link copiado e entrar</button>

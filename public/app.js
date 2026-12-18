@@ -3,6 +3,17 @@ const RIOT_AUTHORIZE =
   '&client_id=play-valorant-web-prod&response_type=token%20id_token&scope=account%20openid&nonce=1';
 
 const $ = (id) => document.getElementById(id);
+
+// Bookmarklet must point back to whatever origin serves this page, so
+// it keeps working across hosting/domain changes.
+function setupBookmarklet() {
+  const code = `javascript:(function(){var h=location.hash;if(h.indexOf('access_token')>-1){location.href='${location.origin}/'+h;}else{alert('Faz login na Riot primeiro, depois toca aqui.');}})()`;
+  const link = $('bookmarklet-link');
+  if (link) link.href = code;
+  const input = $('bookmarklet-code');
+  if (input) input.value = code;
+}
+setupBookmarklet();
 const screens = ['install', 'login', 'store', 'loading'];
 let countdownTimer = null;
 
@@ -201,7 +212,7 @@ async function buildShareImage() {
   ctx.textAlign = 'center';
   ctx.font = '700 26px Manrope, sans-serif';
   ctx.fillStyle = '#c4a3a8';
-  ctx.fillText('vavadaily.onrender.com', W / 2, footerY);
+  ctx.fillText(location.host, W / 2, footerY);
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
