@@ -1,4 +1,4 @@
-const CACHE = 'vavadaily-v16';
+const CACHE = 'vavadaily-v17';
 const SHELL = ['/', '/index.html', '/app.js', '/style.css', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/fonts/manrope-400.ttf', '/fonts/manrope-700.ttf', '/fonts/manrope-800.ttf'];
 
 self.addEventListener('install', (e) => {

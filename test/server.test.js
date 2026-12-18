@@ -78,40 +78,14 @@ before(async () => {
 
 after(() => server.close());
 
-test('open access skips the invite gate', async () => {
-  const openApp = createApp({
-    fetchImpl: stubFetch,
-    env: { OPEN_ACCESS: '1', SESSION_SECRET: 'x'.repeat(32), ENCRYPTION_KEY: randomBytes(32).toString('hex') },
-  });
-  const openServer = openApp.listen(0);
-  try {
-    const openBase = `http://127.0.0.1:${openServer.address().port}`;
-    const me = await (await fetch(`${openBase}/api/me`)).json();
-    assert.equal(me.invited, true);
-  } finally {
-    openServer.close();
-  }
+test('me reports logged out without a session', async () => {
+  const me = await (await call('/api/me')).json();
+  assert.equal(me.loggedIn, false);
 });
 
-test('store requires invite and login', async () => {
+test('store requires login', async () => {
   const res = await call('/api/store');
   assert.equal(res.status, 401);
-});
-
-test('wrong invite is rejected, right invite unlocks login', async () => {
-  const bad = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: 'nope' }) });
-  assert.equal(bad.status, 403);
-  const good = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: 'vava2026' }) });
-  assert.equal(good.status, 200);
-});
-
-test('per-person invite returns the person name', async () => {
-  const res = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: 'vava-miguel-7k2p' }) });
-  assert.equal(res.status, 200);
-  const body = await res.json();
-  assert.equal(body.name, 'miguel');
-  const me = await (await call('/api/me')).json();
-  assert.equal(me.name, 'miguel');
 });
 
 test('login with a valid link then store returns skins', async () => {
@@ -144,8 +118,8 @@ test('logout kills the session', async () => {
 test('api responses are no-store and cookies are SameSite=Strict', async () => {
   const res = await call('/api/me');
   assert.equal(res.headers.get('cache-control'), 'no-store');
-  const invite = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: 'vava2026' }) });
-  const cookies = invite.headers.getSetCookie().join(' ');
+  const login = await call('/api/login', { method: 'POST', body: JSON.stringify({ link: LINK }) });
+  const cookies = login.headers.getSetCookie().join(' ');
   assert.match(cookies, /SameSite=Strict/);
   assert.match(cookies, /HttpOnly/);
 });
@@ -158,34 +132,6 @@ test('login is rate limited per IP', async () => {
   assert.equal(last.status, 429);
 });
 
-
-test('admin generates and revokes per-person codes', async () => {
-  const denied = await call('/api/admin/codes');
-  assert.equal(denied.status, 401);
-  const badLogin = await call('/api/admin/login', { method: 'POST', body: JSON.stringify({ token: 'errado' }) });
-  assert.equal(badLogin.status, 403);
-  const login = await call('/api/admin/login', { method: 'POST', body: JSON.stringify({ token: 'admin-test-token-123' }) });
-  assert.equal(login.status, 200);
-
-  const made = await call('/api/admin/codes', { method: 'POST', body: JSON.stringify({ name: 'João Pedro' }) });
-  assert.equal(made.status, 200);
-  const madeBody = await made.json();
-  assert.match(madeBody.code, /^vava-joao-pedro-[a-z0-9]{6}$/);
-  assert.match(madeBody.envString, /joao-pedro:vava-joao-pedro-/);
-
-  // The generated code works immediately at the invite gate.
-  const invite = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: madeBody.code }) });
-  assert.equal(invite.status, 200);
-  assert.equal((await invite.json()).name, 'joao-pedro');
-
-  const dup = await call('/api/admin/codes', { method: 'POST', body: JSON.stringify({ name: 'João Pedro' }) });
-  assert.equal(dup.status, 409);
-
-  const revoke = await call('/api/admin/codes/joao-pedro', { method: 'DELETE' });
-  assert.equal(revoke.status, 200);
-  const after = await call('/api/invite', { method: 'POST', body: JSON.stringify({ code: madeBody.code }) });
-  assert.equal(after.status, 403);
-});
 
 test('image proxy only serves the media CDN', async () => {
   const bad = await call('/img?u=' + encodeURIComponent('https://evil.example/x.png'));

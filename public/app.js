@@ -3,7 +3,7 @@ const RIOT_AUTHORIZE =
   '&client_id=play-valorant-web-prod&response_type=token%20id_token&scope=account%20openid&nonce=1';
 
 const $ = (id) => document.getElementById(id);
-const screens = ['invite', 'install', 'login', 'store', 'loading'];
+const screens = ['install', 'login', 'store', 'loading'];
 let countdownTimer = null;
 
 function show(name) {
@@ -26,6 +26,7 @@ async function api(path, opts = {}) {
 }
 
 function fmtCountdown(ms) {
+  if (!Number.isFinite(ms)) return '--:--:--';
   if (ms <= 0) return '00:00:00';
   const s = Math.floor(ms / 1000);
   const h = String(Math.floor(s / 3600)).padStart(2, '0');
@@ -238,7 +239,7 @@ async function shareStoreImage() {
 function renderStore(store) {
   currentStore = store;
   $('store-grid').innerHTML = store.skins.map((s, i) => cardHtml(s, false, i)).join('');
-  const playerName = store.player?.name ?? (window.__vavaName !== 'convidado' ? window.__vavaName : null);
+  const playerName = store.player?.name ?? null;
   if (playerName) {
     document.querySelector('#screen-store h1').textContent = `Loja de hoje, ${playerName}`;
   }
@@ -413,8 +414,6 @@ async function boot() {
   setupFlow();
   $('riot-link').href = RIOT_AUTHORIZE;
   const { body } = await api('/api/me');
-  window.__vavaName = body.name;
-  if (!body.invited) return show('invite');
   if (body.loggedIn) return loadStore();
   if (pendingLink) return doLogin(pendingLink);
   if (needsInstallGate()) {
@@ -424,21 +423,6 @@ async function boot() {
   show('login');
   handleRiotReturn();
 }
-
-$('invite-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  showError('invite-error', '');
-  const { status, body } = await api('/api/invite', {
-    method: 'POST',
-    body: JSON.stringify({ code: $('invite-code').value.trim() }),
-  });
-  if (status === 200) {
-    window.__vavaName = body.name;
-    if (pendingLink) return doLogin(pendingLink);
-    return show('login');
-  }
-  showError('invite-error', body.message ?? 'Código inválido.');
-});
 
 $('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
