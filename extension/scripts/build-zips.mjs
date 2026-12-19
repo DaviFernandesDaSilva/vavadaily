@@ -108,6 +108,26 @@ for (const [size, b64] of Object.entries(ICONS_B64)) {
   baseFiles.push({ name: `icons/icon${size}.png`, data });
 }
 
+// ICO do atalho do instalador .bat: um PNG 128 dentro de um ICO
+// (formato aceito pelo Windows Vista+). Vai na raiz do zip pra
+// pasta extraida ja nascer com o icone do atalho.
+function icoFromPng(png) {
+  const header = Buffer.alloc(22);
+  header.writeUInt16LE(0, 0); // reservado
+  header.writeUInt16LE(1, 2); // tipo: icone
+  header.writeUInt16LE(1, 4); // uma imagem
+  header.writeUInt8(128, 6); // largura
+  header.writeUInt8(128, 7); // altura
+  header.writeUInt8(0, 8); // paleta
+  header.writeUInt8(0, 9); // reservado
+  header.writeUInt16LE(1, 10); // planos
+  header.writeUInt16LE(32, 12); // bits por pixel
+  header.writeUInt32LE(png.length, 14);
+  header.writeUInt32LE(22, 18); // offset da imagem
+  return Buffer.concat([header, png]);
+}
+baseFiles.push({ name: 'vavadaily.ico', data: icoFromPng(Buffer.from(ICONS_B64['128'], 'base64')) });
+
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
 
 // Chrome / Edge: manifesto como esta.

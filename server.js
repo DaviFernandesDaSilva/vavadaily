@@ -289,6 +289,16 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     res.send(Buffer.from(EXTENSION_ZIP_FIREFOX_B64, 'base64'));
   });
 
+  // Instalador Windows (.bat) da rota do atalho: baixa o zip,
+  // extrai pra pasta do usuario e cria atalho que abre o navegador
+  // com --load-extension. Sem politica de registro e sem admin.
+  app.get('/downloads/instalar-vavadaily.bat', (req, res) => {
+    res.set('Content-Type', 'application/octet-stream');
+    res.set('Content-Disposition', 'attachment; filename="instalar-vavadaily.bat"');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.sendFile(fileURLToPath(new URL('./public/downloads/instalar-vavadaily.bat', import.meta.url)));
+  });
+
   // CRX3 assinado: o navegador baixa daqui quando a extensao e
   // instalada pela politica ExtensionInstallForcelist (instalador
   // Windows) e nas atualizacoes automaticas via updates.xml.

@@ -39,7 +39,45 @@ com event page e id do Gecko) e atualiza `src/extension-zip.js`,
 que o servidor usa pra servir o download manual em
 `/downloads/vavadaily-extensao.zip`.
 
-## Instalador Windows (CRX assinado + politica)
+## Instalador Windows (.bat com atalho)
+
+Rota atual de instalação no Windows:
+`extension/installer/instalar-vavadaily.bat` (servido em
+`/downloads/instalar-vavadaily.bat` a partir de
+`public/downloads/instalar-vavadaily.bat`; manter as duas cópias
+iguais).
+
+- Baixa `/downloads/vavadaily-extensao.zip`, extrai pra
+  `%LOCALAPPDATA%\VavaDailyExtensao` (o zip nasce com
+  `manifest.json` na raiz e `vavadaily.ico` pro atalho) e gera
+  `desinstalar-vavadaily.bat` dentro da pasta.
+- Detecta Chrome, Edge, Brave, Vivaldi, Opera e Opera GX, com o
+  navegador padrão (ProgId do UserChoice) como primeira opção.
+- Cria atalho na área de trabalho e no Menu Iniciar que abre o
+  navegador com `--load-extension="%LOCALAPPDATA%\VavaDailyExtensao"`.
+  A extensão só carrega ao abrir pelo atalho; pelo ícone normal,
+  não. Atualizar = executar o .bat de novo. Sem admin e sem
+  política de registro.
+- Google Chrome é caso especial: desde o Chrome 137, builds
+  oficiais ignoram `--load-extension`. Pro Chrome, o .bat cria um
+  atalho comum pro site e guia o passo único de instalação:
+  copia o caminho da pasta pra área de transferência, abre
+  `chrome://extensions` e instrui Modo do desenvolvedor +
+  Carregar sem compactação. Depois disso a extensão persiste no
+  perfil (com o Modo do desenvolvedor ligado). Edge, Brave,
+  Vivaldi, Opera e Opera GX honram a flag nas versões atuais
+  verificadas; confirmar em teste real a cada lançamento grande.
+- Se o navegador já estiver aberto, o atalho pode não carregar a
+  extensão (a flag é ignorada em processo já rodando): o .bat
+  avisa pra fechar todas as janelas antes.
+
+## Instalador Windows antigo (CRX + política, aposentado)
+
+A rota por `ExtensionInstallForcelist` foi aposentada: o Brave
+bloqueia pacote hospedado fora da Chrome Web Store. O .exe
+continua hospedado em `/downloads/vavadaily-instalador.exe` sem
+destaque na página. Scripts e detalhes abaixo ficam como
+registro histórico.
 
 ```bash
 node extension/scripts/build-zips.mjs

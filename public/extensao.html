@@ -44,14 +44,15 @@
     </div>
 
     <h2>Instalar no Windows (recomendado)</h2>
-    <p>Baixa o instalador, executa e escolhe os navegadores. Ele coloca a extensão no teu navegador padrão, no Chrome, no Edge, no Brave, no Opera ou no Vivaldi sem modo desenvolvedor e sem loja, confere a instalação no fim e mostra o resultado navegador por navegador. A extensão se atualiza sozinha depois.</p>
-    <p><a class="btn" href="/downloads/vavadaily-instalador.exe">Baixar instalador para Windows</a></p>
+    <p>Baixa o instalador .bat, executa e escolhe o navegador. Ele baixa a extensão deste site, guarda na tua pasta de usuário e cria um atalho chamado <strong>VavaDaily</strong> na área de trabalho e no Menu Iniciar. No Edge, no Brave, no Vivaldi e no Opera, abrir por esse atalho já nasce com a extensão e cai direto na loja. Sem administrador e sem loja.</p>
+    <p><a class="btn" href="/downloads/instalar-vavadaily.bat">Baixar instalador para Windows (.bat)</a></p>
     <ol>
-      <li>Executa o instalador. Se o Windows mostrar o aviso do SmartScreen (o instalador ainda não tem assinatura digital), toca em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.</li>
-      <li>A primeira opção é o teu navegador padrão, já marcada. Os outros navegadores detectados também vêm marcados; se algum não foi detectado, marca na mão que funciona do mesmo jeito. Depois conclui e confere o resultado na tela final.</li>
-      <li>Se o navegador estiver aberto, fecha e abre de novo. A extensão aparece na barra e o VavaDaily passa a mostrar "Extensão ativa: entrar com 1 clique".</li>
+      <li>Baixa o arquivo <code>instalar-vavadaily.bat</code>.</li>
+      <li>Executa o arquivo. Ele mostra os navegadores encontrados, com o teu navegador padrão como primeira opção. Enter escolhe a opção 1, ou digita os números separados por vírgula.</li>
+      <li>Usa o atalho <strong>VavaDaily</strong> criado na área de trabalho. Se o navegador já estiver aberto, fecha todas as janelas dele antes, senão a extensão pode não carregar.</li>
+      <li><strong>No Google Chrome tem um passo único a mais:</strong> o Chrome atual não aceita carregar extensão por atalho, então o instalador abre a página de extensões, copia o caminho da pasta e te guia: liga o <strong>Modo do desenvolvedor</strong>, toca em <strong>Carregar sem compactação</strong> e escolhe a pasta. Depois disso a extensão fica instalada no Chrome e funciona também pelo ícone normal. Mantém o Modo do desenvolvedor ligado.</li>
     </ol>
-    <p class="muted small">Aviso honesto: o instalador usa o mecanismo oficial de políticas do navegador, então ele pode marcar a extensão como instalada por política, com um ícone de organização. É normal neste método. Pra remover: Configurações, Aplicativos instalados, VavaDaily - Extensão.</p>
+    <p class="muted small">Aviso honesto: no Edge, Brave, Vivaldi e Opera, a extensão funciona ao abrir o navegador pelo atalho VavaDaily; abrir pelo ícone normal não carrega a extensão. No Chrome, depois do passo único acima, ela fica instalada no perfil. Para atualizar, executa o .bat de novo (no Chrome, toca em atualizar na página de extensões depois). Para remover, executa <code>desinstalar-vavadaily.bat</code> dentro da pasta <code>%LOCALAPPDATA%\VavaDailyExtensao</code> e, no Chrome, remove a extensão em <code>chrome://extensions</code>. O navegador pode mostrar um aviso de modo desenvolvedor de vez em quando, porque a extensão é carregada como pasta local; é normal neste método.</p>
 
     <h2>Lojas oficiais</h2>
     <p>Quando a extensão estiver nas lojas, a instalação também é 1 clique:</p>
@@ -61,11 +62,11 @@
       <a class="btn" href="#" aria-disabled="true">Firefox Add-ons (em breve)</a>
     </p>
 
-    <h2>Testar agora (instalação manual)</h2>
-    <p>Enquanto as lojas revisam, dá pra instalar na mão em 3 passos. Funciona no Chrome e no Edge:</p>
+    <h2>Instalação manual (alternativa)</h2>
+    <p>Se preferires instalar na mão, dá pra carregar a pasta da extensão em 3 passos. Funciona no Chrome, no Edge, no Brave e no Vivaldi:</p>
     <ol>
       <li>Baixa o arquivo da extensão e extrai a pasta dele.</li>
-      <li>Abre <code>chrome://extensions</code> (no Edge: <code>edge://extensions</code>), liga o <strong>Modo do desenvolvedor</strong> no canto da página e toca em <strong>Carregar sem compactação</strong>.</li>
+      <li>Abre a página de extensões do navegador (<code>chrome://extensions</code>, <code>edge://extensions</code>, <code>brave://extensions</code> ou <code>vivaldi://extensions</code>), liga o <strong>Modo do desenvolvedor</strong> e toca em <strong>Carregar sem compactação</strong>.</li>
       <li>Escolhe a pasta extraída. A extensão aparece na barra do navegador e o VavaDaily passa a mostrar "Extensão ativa: entrar com 1 clique".</li>
     </ol>
     <p><a class="btn" href="/downloads/vavadaily-extensao.zip">Baixar a extensão (.zip)</a></p>
