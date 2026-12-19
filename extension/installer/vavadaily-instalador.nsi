@@ -1,0 +1,282 @@
+; VavaDaily - Instalador da extensao (Windows, por usuario, sem admin)
+;
+; Instala a extensao do VavaDaily no Chrome, Edge e Brave usando a
+; politica oficial ExtensionInstallForcelist (HKCU). O navegador
+; baixa o CRX assinado do site e mantem a extensao atualizada via
+; updates.xml. Sem modo desenvolvedor, sem loja.
+;
+; Compilar: node extension/scripts/build-installer.mjs
+; (gera o icon.ico e chama o makensis). Ou, na mao:
+;   makensis extension\installer\vavadaily-instalador.nsi
+
+Unicode True
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+
+!include "MUI2.nsh"
+!include "LogicLib.nsh"
+
+!define APP_NAME "VavaDaily - Instalador da extensao"
+!define APP_VERSION "1.0.0"
+!define EXT_ID "gncodoclifmboofloolilbboffcpcfjn"
+!define UPDATE_URL "https://vavadaily.vercel.app/downloads/updates.xml"
+!define EXT_ENTRY "${EXT_ID};${UPDATE_URL}"
+!define SITE_URL "https://vavadaily.vercel.app/extensao"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\VavaDailyExtensao"
+!define STORE_KEY "Software\VavaDaily\ExtensaoInstalador"
+
+Name "${APP_NAME}"
+OutFile "..\dist\VavaDaily-Instalador-Extensao.exe"
+InstallDir "$LOCALAPPDATA\VavaDailyExtensao"
+BrandingText "VavaDaily"
+
+!define MUI_ICON "icon.ico"
+!define MUI_UNICON "icon.ico"
+!define MUI_ABORTWARNING
+
+VIProductVersion "1.0.0.0"
+VIAddVersionKey "ProductName" "VavaDaily - Instalador da extensao"
+VIAddVersionKey "FileDescription" "Instala a extensao do VavaDaily no Chrome, Edge e Brave"
+VIAddVersionKey "FileVersion" "1.0.0.0"
+VIAddVersionKey "ProductVersion" "1.0.0.0"
+VIAddVersionKey "CompanyName" "VavaDaily"
+VIAddVersionKey "LegalCopyright" "Ferramenta nao oficial, sem afiliacao com a Riot Games"
+
+; --- Textos das paginas ---------------------------------------------
+!define MUI_WELCOMEPAGE_TITLE "Extensao do VavaDaily no teu navegador"
+!define MUI_WELCOMEPAGE_TEXT "Este instalador coloca a extensao do VavaDaily no Chrome, no Edge ou no Brave, sem modo desenvolvedor e sem loja de extensoes.$\r$\n$\r$\nEle usa o mecanismo oficial de politicas do navegador, o mesmo que empresas usam pra instalar extensoes. Por isso o navegador pode marcar a extensao como instalada por politica, com um icone de organizacao. E normal neste metodo.$\r$\n$\r$\nPra remover depois, usa o desinstalador em Configuracoes, em Aplicativos instalados. Nada alem da extensao e alterado."
+
+!define MUI_COMPONENTSPAGE_TEXT_TOP "Escolhe em quais navegadores instalar a extensao. Os navegadores detectados neste computador ja vem marcados."
+
+!define MUI_FINISHPAGE_TITLE "Extensao instalada"
+!define MUI_FINISHPAGE_TEXT "Pronto. A extensao do VavaDaily foi instalada nos navegadores escolhidos.$\r$\n$\r$\nSe o navegador estiver aberto, fecha e abre de novo pra extensao aparecer. Depois e so entrar no VavaDaily e tocar em Entrar com a Riot: o login cai direto na tua loja.$\r$\n$\r$\nPra remover um dia: Configuracoes, Aplicativos instalados, VavaDaily - Extensao."
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "Abrir o VavaDaily"
+!define MUI_FINISHPAGE_RUN_FUNCTION OpenSite
+
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_COMPONENTS
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_UNPAGE_FINISH
+
+!insertmacro MUI_LANGUAGE "PortugueseBR"
+
+; --- Variaveis --------------------------------------------------------
+Var ChromeFound
+Var EdgeFound
+Var BraveFound
+Var PolicyKey
+Var SlotName
+
+Function OpenSite
+  ExecShell "open" "${SITE_URL}"
+FunctionEnd
+
+; --- Deteccao de navegadores ------------------------------------------
+Function DetectBrowsers
+  StrCpy $ChromeFound 0
+  StrCpy $EdgeFound 0
+  StrCpy $BraveFound 0
+
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" ""
+  ${If} $0 != ""
+    StrCpy $ChromeFound 1
+  ${EndIf}
+  ReadRegStr $0 HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" ""
+  ${If} $0 != ""
+    StrCpy $ChromeFound 1
+  ${EndIf}
+  ${If} ${FileExists} "$LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
+    StrCpy $ChromeFound 1
+  ${EndIf}
+  ${If} ${FileExists} "$PROGRAMFILES64\Google\Chrome\Application\chrome.exe"
+    StrCpy $ChromeFound 1
+  ${EndIf}
+  ${If} ${FileExists} "$PROGRAMFILES\Google\Chrome\Application\chrome.exe"
+    StrCpy $ChromeFound 1
+  ${EndIf}
+
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe" ""
+  ${If} $0 != ""
+    StrCpy $EdgeFound 1
+  ${EndIf}
+  ReadRegStr $0 HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe" ""
+  ${If} $0 != ""
+    StrCpy $EdgeFound 1
+  ${EndIf}
+  ${If} ${FileExists} "$PROGRAMFILES64\Microsoft\Edge\Application\msedge.exe"
+    StrCpy $EdgeFound 1
+  ${EndIf}
+  ${If} ${FileExists} "$PROGRAMFILES\Microsoft\Edge\Application\msedge.exe"
+    StrCpy $EdgeFound 1
+  ${EndIf}
+
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\App Paths\brave.exe" ""
+  ${If} $0 != ""
+    StrCpy $BraveFound 1
+  ${EndIf}
+  ReadRegStr $0 HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\brave.exe" ""
+  ${If} $0 != ""
+    StrCpy $BraveFound 1
+  ${EndIf}
+  ${If} ${FileExists} "$LOCALAPPDATA\BraveSoftware\Brave-Browser\Application\brave.exe"
+    StrCpy $BraveFound 1
+  ${EndIf}
+  ${If} ${FileExists} "$PROGRAMFILES64\BraveSoftware\Brave-Browser\Application\brave.exe"
+    StrCpy $BraveFound 1
+  ${EndIf}
+  ${If} ${FileExists} "$PROGRAMFILES\BraveSoftware\Brave-Browser\Application\brave.exe"
+    StrCpy $BraveFound 1
+  ${EndIf}
+FunctionEnd
+
+; --- Politica ExtensionInstallForcelist --------------------------------
+; Entrada: $PolicyKey = chave de politica do navegador (sem a parte
+; ExtensionInstallForcelist), $SlotName = nome do valor onde guardar
+; o numero usado, na nossa chave de controle.
+; Nao apaga nem sobrescreve entradas de outros programas: procura a
+; nossa entrada; se nao achar, usa o primeiro numero livre.
+Function InstallPolicy
+  Push $R0
+  Push $R1
+  Push $R2
+  StrCpy $R2 ""
+
+  ; Primeira passada: a nossa entrada ja existe?
+  ${For} $R0 1 200
+    ClearErrors
+    ReadRegStr $R1 HKCU "$PolicyKey\ExtensionInstallForcelist" "$R0"
+    ${IfNot} ${Errors}
+      ${If} $R1 == "${EXT_ENTRY}"
+        StrCpy $R2 $R0
+        ${ExitFor}
+      ${EndIf}
+    ${EndIf}
+  ${Next}
+
+  ; Segunda passada: primeiro numero livre.
+  ${If} $R2 == ""
+    ${For} $R0 1 200
+      ClearErrors
+      ReadRegStr $R1 HKCU "$PolicyKey\ExtensionInstallForcelist" "$R0"
+      ${If} ${Errors}
+        StrCpy $R2 $R0
+        ${ExitFor}
+      ${EndIf}
+    ${Next}
+  ${EndIf}
+
+  ${If} $R2 == ""
+    DetailPrint "Sem espaco livre na lista de extensoes forcadas de $PolicyKey."
+  ${Else}
+    WriteRegStr HKCU "$PolicyKey\ExtensionInstallForcelist" "$R2" "${EXT_ENTRY}"
+    WriteRegStr HKCU "${STORE_KEY}" "$SlotName" "$R2"
+    DetailPrint "Extensao registrada em $PolicyKey (posicao $R2)."
+  ${EndIf}
+
+  Pop $R2
+  Pop $R1
+  Pop $R0
+FunctionEnd
+
+; Remove so os valores cujo conteudo e exatamente a nossa entrada.
+Function un.RemovePolicy
+  Push $R0
+  Push $R1
+  ${For} $R0 1 200
+    ClearErrors
+    ReadRegStr $R1 HKCU "$PolicyKey\ExtensionInstallForcelist" "$R0"
+    ${IfNot} ${Errors}
+      ${If} $R1 == "${EXT_ENTRY}"
+        DeleteRegValue HKCU "$PolicyKey\ExtensionInstallForcelist" "$R0"
+        DetailPrint "Extensao removida de $PolicyKey (posicao $R0)."
+      ${EndIf}
+    ${EndIf}
+  ${Next}
+  Pop $R1
+  Pop $R0
+FunctionEnd
+
+; --- Secoes --------------------------------------------------------------
+Section "-Base"
+  SetOutPath "$INSTDIR"
+  WriteUninstaller "$INSTDIR\Desinstalar.exe"
+
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "VavaDaily - Extensao"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${APP_VERSION}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "VavaDaily"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\Desinstalar.exe"
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" 300
+
+  WriteRegStr HKCU "${STORE_KEY}" "Version" "${APP_VERSION}"
+  WriteRegStr HKCU "${STORE_KEY}" "ExtensionId" "${EXT_ID}"
+SectionEnd
+
+Section "Google Chrome" SecChrome
+  StrCpy $PolicyKey "Software\Policies\Google\Chrome"
+  StrCpy $SlotName "ChromeSlot"
+  Call InstallPolicy
+SectionEnd
+
+Section "Microsoft Edge" SecEdge
+  StrCpy $PolicyKey "Software\Policies\Microsoft\Edge"
+  StrCpy $SlotName "EdgeSlot"
+  Call InstallPolicy
+SectionEnd
+
+Section "Brave" SecBrave
+  StrCpy $PolicyKey "Software\Policies\BraveSoftware\Brave"
+  StrCpy $SlotName "BraveSlot"
+  Call InstallPolicy
+SectionEnd
+
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecChrome} "Instala a extensao no Google Chrome."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecEdge} "Instala a extensao no Microsoft Edge."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecBrave} "Instala a extensao no Brave."
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
+
+Function .onInit
+  SetRegView 64
+  Call DetectBrowsers
+  ; Navegador nao detectado comeca desmarcado, mas continua
+  ; disponivel pra marcar na mao.
+  ${If} $ChromeFound == 0
+    SectionSetFlags ${SecChrome} 0
+  ${EndIf}
+  ${If} $EdgeFound == 0
+    SectionSetFlags ${SecEdge} 0
+  ${EndIf}
+  ${If} $BraveFound == 0
+    SectionSetFlags ${SecBrave} 0
+  ${EndIf}
+FunctionEnd
+
+; --- Desinstalador --------------------------------------------------------
+Function un.onInit
+  SetRegView 64
+FunctionEnd
+
+Section "Uninstall"
+  StrCpy $PolicyKey "Software\Policies\Google\Chrome"
+  Call un.RemovePolicy
+  StrCpy $PolicyKey "Software\Policies\Microsoft\Edge"
+  Call un.RemovePolicy
+  StrCpy $PolicyKey "Software\Policies\BraveSoftware\Brave"
+  Call un.RemovePolicy
+
+  DeleteRegKey HKCU "${STORE_KEY}"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+
+  Delete "$INSTDIR\Desinstalar.exe"
+  RMDir "$INSTDIR"
+
+  DetailPrint "Extensao removida. Fecha e abre o navegador pra ela sumir de vez."
+SectionEnd

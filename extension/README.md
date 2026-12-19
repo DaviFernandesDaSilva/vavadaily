@@ -39,6 +39,33 @@ com event page e id do Gecko) e atualiza `src/extension-zip.js`,
 que o servidor usa pra servir o download manual em
 `/downloads/vavadaily-extensao.zip`.
 
+## Instalador Windows (CRX assinado + politica)
+
+```bash
+node extension/scripts/build-zips.mjs
+node extension/scripts/build-crx.mjs
+node extension/scripts/build-installer.mjs
+```
+
+- `build-crx.mjs` assina o CRX3 e gera `src/extension-crx.js`
+  (servido em `/downloads/vavadaily-extensao.crx`) e
+  `public/downloads/updates.xml`. ID da extensao:
+  `gncodoclifmboofloolilbboffcpcfjn`.
+- `build-installer.mjs` compila
+  `extension/installer/vavadaily-instalador.nsi` com o NSIS
+  (makensis no PATH) e gera `src/extension-installer.js`
+  (servido em `/downloads/vavadaily-instalador.exe`). O instalador
+  registra a extensao em HKCU nas politicas
+  `ExtensionInstallForcelist` do Chrome, Edge e Brave, com
+  desinstalador em Aplicativos instalados.
+- A chave privada que assina o CRX fica FORA do repo, em
+  `~/workspace/vavadaily-extension-keys/vavadaily-extension.pem`
+  (ou `VAVADAILY_EXT_KEY`). Ela mantem o ID estavel entre versoes:
+  sem ela, cada build vira uma extensao nova. Nunca commitar.
+- Pra lancar versao nova: sobe `version` no manifest.json, roda os
+  tres builds acima e faz push. Quem instalou pelo instalador
+  atualiza sozinho via updates.xml.
+
 ## Instalar pra testar (manual)
 
 1. Roda o build e extrai o zip do Chrome numa pasta.

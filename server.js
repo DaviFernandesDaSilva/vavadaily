@@ -13,6 +13,8 @@ import { TUTORIAL_MP4_B64, TUTORIAL_POSTER_B64 } from './src/tutorial.js';
 import { OG_PNG_B64 } from './src/og.js';
 import { ICONS } from './src/icons.js';
 import { EXTENSION_ZIP_B64 } from './src/extension-zip.js';
+import { EXTENSION_CRX_B64 } from './src/extension-crx.js';
+import { EXTENSION_INSTALLER_B64 } from './src/extension-installer.js';
 
 const SESSION_COOKIE = 'vavadaily_session';
 const TOKEN_TTL_MS = 55 * 60_000;
@@ -275,6 +277,24 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     res.set('Content-Disposition', 'attachment; filename="vavadaily-extensao.zip"');
     res.set('Cache-Control', 'public, max-age=3600');
     res.send(Buffer.from(EXTENSION_ZIP_B64, 'base64'));
+  });
+
+  // CRX3 assinado: o navegador baixa daqui quando a extensao e
+  // instalada pela politica ExtensionInstallForcelist (instalador
+  // Windows) e nas atualizacoes automaticas via updates.xml.
+  app.get('/downloads/vavadaily-extensao.crx', (req, res) => {
+    res.set('Content-Type', 'application/x-chrome-extension');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.send(Buffer.from(EXTENSION_CRX_B64, 'base64'));
+  });
+
+  // Instalador Windows (.exe) que registra a extensao no Chrome,
+  // Edge e Brave via politica, sem modo desenvolvedor e sem loja.
+  app.get('/downloads/vavadaily-instalador.exe', (req, res) => {
+    res.set('Content-Type', 'application/octet-stream');
+    res.set('Content-Disposition', 'attachment; filename="VavaDaily-Instalador-Extensao.exe"');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.send(Buffer.from(EXTENSION_INSTALLER_B64, 'base64'));
   });
 
   app.use(express.static(fileURLToPath(new URL('./public', import.meta.url)), { maxAge: '1h' }));

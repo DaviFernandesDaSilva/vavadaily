@@ -46,6 +46,7 @@
     "32": "icons/icon32.png",
     "48": "icons/icon48.png"
   },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4nv2kQgf4/9L0E0BP1/QJfIWUT5MxghFw1huhoIcS1qNdDtb86ENIb+8HIwx3Yjnb4WPXOqfClxpsJcR87Upo97BotO2z47FmInULiJHD4UqZ6UurjJgcYzOOGUQf6w/WyRotnEGs8zk+ri7Qj0uAX7TaQVQMIhpleL0myzBb9RPizP6hEPQxTtrz+L6ryGI292EAXjvJlC4OaI3iaq5mm+E7D6Mx5AouX7bz27wEBwITqSJG1fbZCEbzfR/Xqf3ygE80X2qZX8o7ztHxA3PeyksK7JCfEtsvuysEHl6IteUAUCuNVgfIb1Obnicgg7UHGm3IQ29eiHBGsNtny+M6wIDAQAB",
   "manifest_version": 3,
   "name": "__MSG_appName__",
   "permissions": [
