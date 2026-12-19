@@ -323,6 +323,8 @@ async function doLogin(link) {
   });
   if (status === 200) {
     pendingLink = null;
+    sessionStorage.removeItem('vava-awaiting');
+    $('return-banner').hidden = true;
     $('login-link').value = '';
     return loadStore();
   }
@@ -334,6 +336,98 @@ const isAndroid = /Android/i.test(navigator.userAgent);
 const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
+// One-time clipboard consent: with the clipboard-read permission
+// granted, returning from the Riot login reads the copied link and
+// logs in with no tap. The choice is stored so we never ask twice.
+// iOS Safari has no persistent clipboard-read permission (reads are
+// gesture-bound and show the system Paste menu), so it keeps the
+// one-tap banner flow.
+const CLIP_CONSENT_KEY = 'vava-clip-consent';
+const clipboardSupported = Boolean(navigator.clipboard?.readText);
+let clipPermissionState = null; // 'granted' | 'prompt' | 'denied' | null
+
+function storedConsent() {
+  try { return localStorage.getItem(CLIP_CONSENT_KEY); } catch { return null; }
+}
+
+function storeConsent(value) {
+  try { localStorage.setItem(CLIP_CONSENT_KEY, value); } catch { /* private mode */ }
+  updateConsentUi();
+}
+
+async function queryClipPermission() {
+  if (!clipboardSupported || !navigator.permissions?.query) return null;
+  try {
+    const status = await navigator.permissions.query({ name: 'clipboard-read' });
+    clipPermissionState = status.state;
+    status.onchange = () => {
+      clipPermissionState = status.state;
+      if (status.state === 'granted') storeConsent('granted');
+      updateConsentUi();
+    };
+    if (status.state === 'granted' && storedConsent() !== 'granted') storeConsent('granted');
+    return status.state;
+  } catch {
+    return null; // Safari/Firefox may throw for clipboard-read
+  }
+}
+
+function consentGranted() {
+  return clipPermissionState === 'granted' || storedConsent() === 'granted';
+}
+
+function updateConsentUi() {
+  const hint = $('clip-consent');
+  const btn = $('clip-consent-btn');
+  const statusEl = $('clip-consent-status');
+  if (!hint || !btn || !statusEl) return;
+  const canAsk = clipboardSupported && !isIOS;
+  hint.hidden = !(canAsk && storedConsent() === null && !consentGranted());
+  btn.hidden = !(canAsk && !consentGranted());
+  if (!canAsk) {
+    statusEl.hidden = true;
+  } else if (consentGranted()) {
+    statusEl.hidden = false;
+    statusEl.textContent = 'Entrada automática ativada: copia o link na página da Riot e volta pra cá que a gente entra sozinho.';
+  } else if (storedConsent() === 'denied') {
+    statusEl.hidden = false;
+    statusEl.textContent = 'Entrada automática desligada. O botão de colar o link continua funcionando, ou ativa de novo aqui em cima.';
+  } else {
+    statusEl.hidden = true;
+  }
+}
+
+// Runs inside a user gesture: a readText() call is what makes the
+// browser show the one-time permission prompt. Returns 'granted',
+// 'denied', 'asked', 'unsupported' or 'logged-in' (clipboard already
+// held a Riot link, so we logged in instead of leaving).
+async function requestClipboardConsent() {
+  if (!clipboardSupported) {
+    storeConsent('unsupported');
+    return 'unsupported';
+  }
+  const state = await queryClipPermission();
+  if (state === 'denied') {
+    storeConsent('denied');
+    return 'denied';
+  }
+  try {
+    const text = await navigator.clipboard.readText();
+    clipPermissionState = 'granted';
+    storeConsent('granted');
+    if (text.includes('access_token=')) {
+      await doLogin(text.trim());
+      return 'logged-in';
+    }
+    return 'granted';
+  } catch {
+    const after = await queryClipPermission();
+    const value = after === 'denied' ? 'denied' : 'asked';
+    storeConsent(value);
+    return value;
+  }
+}
 
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -384,7 +478,7 @@ function setupFlow() {
     steps.innerHTML = `
       <li>Toca em <strong>Entrar com a Riot</strong> e faz login na página oficial.</li>
       <li>Na página que abrir, <strong>copia o link</strong> da barra de endereço (toque longo → Copiar).</li>
-      <li>Volta pra cá com o botão voltar — a gente detecta o link e entra sozinho.</li>`;
+      <li>Volta pra cá com o botão voltar - a gente lê o link copiado e entra sozinho. Na primeira vez, o navegador pede uma permissão única pra isso.</li>`;
     $('bookmarklet-help').textContent = 'Sem instalar: o caminho de copiar o link e voltar funciona igual.';
   } else if (isIOS) {
     installCard.hidden = true;
@@ -398,31 +492,62 @@ function setupFlow() {
     steps.innerHTML = `
       <li>Clica em <strong>Entrar com a Riot</strong> e faz login na página oficial.</li>
       <li>Na página que abrir depois do login, clica no favorito <strong>VavaDaily</strong> — tu cai direto na loja.</li>
-      <li>Sem o favorito: copia o link da barra de endereço e volta aqui.</li>`;
+      <li>Sem o favorito: copia o link da barra de endereço e volta pra esta aba - com a permissão única ativada, a gente entra sozinho.</li>`;
     $('bookmarklet-help').textContent = 'Instala o favorito uma vez só, arrastando o botão abaixo pra barra de favoritos.';
   }
+  updateConsentUi();
 }
 
-async function tryAutoClipboard() {
-  try {
-    const text = await navigator.clipboard.readText();
-    if (text.includes('access_token=')) return doLogin(text.trim());
-  } catch {
-    // Clipboard needs a tap; the return banner covers it.
+let autoReadInFlight = false;
+async function tryAutoClipboard({ fromReturn = false } = {}) {
+  if (!clipboardSupported || autoReadInFlight) {
+    if (fromReturn) $('return-banner').hidden = false;
+    return;
   }
-  $('return-banner').hidden = false;
+  autoReadInFlight = true;
+  try {
+    // Focus can lag a beat behind visibility on tab switches, so a
+    // granted read gets a couple of quick retries before we fall
+    // back to the one-tap banner.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text.includes('access_token=')) {
+          $('return-banner').hidden = true;
+          return await doLogin(text.trim());
+        }
+        break; // read worked, clipboard just has no Riot link
+      } catch {
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 350));
+      }
+    }
+  } finally {
+    autoReadInFlight = false;
+  }
+  if (fromReturn) $('return-banner').hidden = false;
 }
 
 function handleRiotReturn() {
   if (sessionStorage.getItem('vava-awaiting') !== '1') return;
   sessionStorage.removeItem('vava-awaiting');
   show('login');
-  tryAutoClipboard();
+  tryAutoClipboard({ fromReturn: true });
+}
+
+// Covers back-button returns (pageshow/bfcache), tab switches on
+// desktop and app switches on mobile: whenever the login screen
+// becomes visible again with a login in flight, try the silent read.
+function maybeAutoLoginOnFocus() {
+  if (document.visibilityState !== 'visible') return;
+  if ($('screen-login').hidden) return;
+  if (sessionStorage.getItem('vava-awaiting') === '1') return handleRiotReturn();
+  if (!$('return-banner').hidden) tryAutoClipboard();
 }
 
 async function boot() {
   captureHashLink();
   setupFlow();
+  queryClipPermission().then(updateConsentUi);
   $('riot-link').href = RIOT_AUTHORIZE;
   const { body } = await api('/api/me');
   if (body.loggedIn) return loadStore();
@@ -443,8 +568,26 @@ $('login-form').addEventListener('submit', async (e) => {
   btn.disabled = false;
 });
 
-$('riot-link').addEventListener('click', () => {
+$('riot-link').addEventListener('click', async (e) => {
   sessionStorage.setItem('vava-awaiting', '1');
+  // First login ever: ask the one-time clipboard permission inside
+  // this tap, then head to Riot. Later logins navigate untouched
+  // (new tab on desktop, same tab on touch, as before).
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+  if (!clipboardSupported || isIOS || storedConsent() !== null) return;
+  e.preventDefault();
+  const result = await requestClipboardConsent();
+  if (result === 'logged-in') {
+    sessionStorage.removeItem('vava-awaiting');
+    return;
+  }
+  location.href = RIOT_AUTHORIZE;
+});
+
+$('clip-consent-btn').addEventListener('click', async () => {
+  showError('login-error', '');
+  await requestClipboardConsent();
+  updateConsentUi();
 });
 
 $('install-hero-btn').addEventListener('click', async () => {
@@ -478,6 +621,7 @@ $('install-btn').addEventListener('click', async () => {
 $('return-paste-btn').addEventListener('click', async () => {
   try {
     const text = await navigator.clipboard.readText();
+    storeConsent('granted'); // a successful read proves the permission
     if (text.includes('access_token=')) return doLogin(text.trim());
     showError('login-error', 'Não achei o link da Riot no que tu copiou. Copia o link inteiro da página depois do login.');
   } catch {
@@ -485,16 +629,15 @@ $('return-paste-btn').addEventListener('click', async () => {
   }
 });
 
-window.addEventListener('pageshow', () => {
-  if (sessionStorage.getItem('vava-awaiting') === '1' && !document.getElementById('screen-login').hidden) {
-    handleRiotReturn();
-  }
-});
+window.addEventListener('pageshow', maybeAutoLoginOnFocus);
+document.addEventListener('visibilitychange', maybeAutoLoginOnFocus);
+window.addEventListener('focus', maybeAutoLoginOnFocus);
 
 $('paste-btn').addEventListener('click', async () => {
   showError('login-error', '');
   try {
     const text = await navigator.clipboard.readText();
+    storeConsent('granted');
     if (text.includes('access_token=')) return doLogin(text.trim());
     $('login-link').value = text;
     showError('login-error', 'Isso que tu copiou não é o link da Riot. Copia o link inteiro da barra de endereço depois do login.');
