@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Politica de Privacidade da Extensao VavaDaily</title>
+<meta name="description" content="Politica de privacidade da extensao do VavaDaily para Chrome, Edge e Firefox.">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0e0a0c;
+    color: #f2ecec;
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 32px 20px 56px;
+  }
+  .kicker {
+    color: #ff4655;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin: 0 0 8px;
+  }
+  h1 {
+    font-size: 32px;
+    line-height: 1.2;
+    margin: 0 0 10px;
+  }
+  h2 {
+    font-size: 21px;
+    line-height: 1.3;
+    margin: 30px 0 8px;
+    color: #ffffff;
+  }
+  p, li { font-size: 16px; color: #e8dddd; }
+  ul { padding-left: 22px; }
+  li { margin: 5px 0; }
+  a { color: #ff4655; }
+  a:hover { color: #ff6b78; }
+  .card {
+    background: #171013;
+    border: 1px solid #352027;
+    border-left: 4px solid #ff4655;
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin: 18px 0;
+  }
+  .muted { color: #c9b8b8; font-size: 14px; }
+  .tag {
+    display: inline-block;
+    background: #ff4655;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 3px 8px;
+    border-radius: 999px;
+    margin-right: 6px;
+  }
+  footer {
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 1px solid #352027;
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="kicker">VavaDaily - Extensao de navegador</p>
+  <h1>Politica de Privacidade da Extensao VavaDaily</h1>
+  <p class="muted">Ultima atualizacao: 18 de dezembro de 2026. Esta pagina vale para a extensao do VavaDaily para Chrome, Microsoft Edge e Firefox.</p>
+
+  <div class="card">
+    <p><span class="tag">Resumo</span> A extensao serve para concluir o login no VavaDaily sem copiar e colar link. Ela nao le a sua senha, nao guarda o token de acesso no navegador, nao coleta analytics e nao vende dados. O token so passa em memoria ate o servidor do VavaDaily. No servidor, os tokens ficam cifrados.</p>
+  </div>
+
+  <h2>1. O que a extensao faz</h2>
+  <p>O VavaDaily mostra a sua loja diaria do VALORANT no site <a href="https://vavadaily.vercel.app">https://vavadaily.vercel.app</a>. A extensao ajuda no login da seguinte forma:</p>
+  <ul>
+    <li>Detecta a pagina de retorno do login em playvalorant.com depois que voce faz login na pagina oficial da Riot Games.</li>
+    <li>Envia o token de acesso para o servidor do VavaDaily em vavadaily.vercel.app, na rota de login do servico.</li>
+    <li>Grava o cookie de sessao do VavaDaily devolvido pelo servidor.</li>
+    <li>Abre a sua loja no VavaDaily ja logada e mostra um popup simples com o estado da conexao.</li>
+  </ul>
+  <p>A extensao nao altera o conteudo das paginas da Riot, nao injeta anuncios e nao atua em sites sem relacao com esse fluxo de login.</p>
+
+  <h2>2. A sua senha nunca e lida</h2>
+  <p>Voce digita a sua senha apenas na pagina oficial da Riot Games, em auth.riotgames.com. A extensao nao le o campo de senha, nao captura o que voce digita, nao guarda a sua senha e nao envia a sua senha para o VavaDaily. Nunca digite a sua senha da Riot em paginas do VavaDaily ou da extensao. O login correto sempre acontece na pagina oficial da Riot.</p>
+
+  <h2>3. Como o token de acesso e tratado</h2>
+  <p>Depois do login na pagina oficial da Riot, o navegador volta para uma pagina de retorno que traz um token de acesso. A extensao le esse retorno uma vez e envia o token, por HTTPS, para o servidor do VavaDaily. Esse envio acontece em transito e em memoria: a extensao nao grava o token no armazenamento do navegador, nao grava o token em chrome.storage nem em outro armazenamento local da extensao, e descarta o token depois que a requisicao de login termina.</p>
+  <p>O unico armazenamento local usado pela extensao e um estado pequeno da interface do popup, como o ultimo estado de conexao mostrado para voce. Esse estado nao inclui token nem senha.</p>
+
+  <h2>4. O que fica no servidor do VavaDaily</h2>
+  <p>Para mostrar a sua loja diaria, o servidor do VavaDaily precisa manter a sua sessao ativa depois do login. Os tokens guardados no servidor ficam cifrados com AES-256-GCM. Isso significa que o valor guardado nao fica em texto simples no banco de dados do servico. O acesso ao servico acontece por HTTPS.</p>
+  <p>Esta politica nao promete seguranca absoluta. Nenhum servico conectado pode prometer isso com honestidade. O que esta pagina descreve e o desenho adotado: token sem gravacao no navegador, transporte por HTTPS e tokens cifrados no servidor.</p>
+
+  <h2>5. Cookie de sessao</h2>
+  <p>Apos um login com sucesso, o servidor do VavaDaily devolve um cookie de sessao para o dominio vavadaily.vercel.app. A extensao grava esse cookie para a sua loja abrir ja logada. Esse cookie serve para reconhecer a sua sessao no VavaDaily. Ele nao e um cookie de publicidade e nao e usado para rastrear voce em outros sites.</p>
+
+  <h2>6. Sem analytics e sem venda de dados</h2>
+  <ul>
+    <li>A extensao nao coleta analytics.</li>
+    <li>A extensao nao coleta historico de navegacao.</li>
+    <li>A extensao nao vende dados pessoais.</li>
+    <li>A extensao nao compartilha dados para publicidade direcionada.</li>
+    <li>A extensao nao envia dados para servidores de terceiros. A comunicacao da extensao e com o servidor do VavaDaily em vavadaily.vercel.app.</li>
+  </ul>
+  <p>As permissoes pedidas pela extensao existem apenas para o fluxo de login descrito nesta pagina: detectar o retorno em playvalorant.com, acompanhar o fluxo oficial em auth.riotgames.com, falar com vavadaily.vercel.app, gravar o cookie de sessao do VavaDaily, abrir a aba da loja e guardar o estado pequeno do popup.</p>
+
+  <h2>7. Como remover a extensao e apagar a sessao</h2>
+  <p>Voce pode encerrar o uso de duas formas, e o ideal e fazer as duas quando quiser sair por completo:</p>
+  <ul>
+    <li><strong>Sair da conta no site:</strong> abra o VavaDaily e use a opcao de sair da conta. Sair da conta apaga a sessao no servidor, para a loja nao abrir mais logada com aquela sessao.</li>
+    <li><strong>Desinstalar a extensao:</strong> no Chrome ou no Edge, abra a pagina de extensoes, encontre o VavaDaily e escolha remover. No Firefox, abra o gerenciador de extensoes, encontre o VavaDaily e escolha remover. Desinstalar remove a extensao e o estado local do popup do seu navegador.</li>
+  </ul>
+  <p>Se voce apenas desinstalar a extensao sem sair da conta no site, a sessao ja criada pode continuar valida ate expirar ou ate voce sair da conta no VavaDaily. Por isso, para encerrar tudo, saia da conta no site e depois desinstale a extensao.</p>
+
+  <h2>8. Ferramenta nao oficial</h2>
+  <p>O VavaDaily e uma ferramenta nao oficial, feita para facilitar a visualizacao da loja diaria. Nao tem afiliacao, patrocinio ou aprovacao da Riot Games. VALORANT e Riot Games sao marcas dos seus respectivos donos. Use a extensao apenas com a sua propria conta e nunca compartilhe a sua senha com terceiros.</p>
+
+  <h2>9. Mudancas nesta politica</h2>
+  <p>Se o funcionamento da extensao mudar de um jeito que afete esta politica, esta pagina sera atualizada e a data no topo sera alterada. Mudancas importantes no tratamento de dados devem ser descritas aqui antes de valerem para novas versoes da extensao.</p>
+
+  <h2>10. Contato</h2>
+  <p>Para duvidas sobre privacidade, sobre a extensao ou sobre como apagar a sua sessao, entre em contato pelo VavaDaily em <a href="https://vavadaily.vercel.app">https://vavadaily.vercel.app</a>, usando o canal de contato indicado no site. Descreva o navegador usado, a versao da extensao e o que aconteceu, sem enviar a sua senha e sem enviar token de acesso na mensagem.</p>
+
+  <footer>
+    <p class="muted">VavaDaily - ferramenta nao oficial para ver a loja diaria do VALORANT. Site: <a href="https://vavadaily.vercel.app">https://vavadaily.vercel.app</a></p>
+  </footer>
+</main>
+</body>
+</html>

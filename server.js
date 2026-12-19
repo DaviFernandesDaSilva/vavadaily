@@ -12,6 +12,7 @@ import { FONTS } from './src/fonts.js';
 import { TUTORIAL_MP4_B64, TUTORIAL_POSTER_B64 } from './src/tutorial.js';
 import { OG_PNG_B64 } from './src/og.js';
 import { ICONS } from './src/icons.js';
+import { EXTENSION_ZIP_B64 } from './src/extension-zip.js';
 
 const SESSION_COOKIE = 'vavadaily_session';
 const TOKEN_TTL_MS = 55 * 60_000;
@@ -108,7 +109,20 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
         cachedStore: null,
       });
       setCookie(res, SESSION_COOKIE, signCookie(secret, id), 7 * 24 * 3600);
-      res.json({ ok: true });
+      const out = { ok: true };
+      // Extensao do VavaDaily: o Set-Cookie de uma chamada feita pelo
+      // service worker nao e confiavel, entao a extensao recebe o
+      // mesmo cookie assinado pra gravar com chrome.cookies
+      // (HttpOnly, Secure, SameSite Strict). So sai daqui depois da
+      // troca de tokens com a Riot dar certo, sob o mesmo rate limit.
+      if (req.headers['x-vavadaily-extension'] === '1') {
+        out.sessionCookie = {
+          name: SESSION_COOKIE,
+          value: signCookie(secret, id),
+          maxAge: 7 * 24 * 3600,
+        };
+      }
+      res.json(out);
     } catch (err) {
       if (err instanceof AuthError) {
         return res.status(400).json({ error: err.code, message: err.message });
@@ -241,6 +255,26 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
   // Riot redirect URL; the app shell reads it and logs in.
   app.get('/share', (req, res) => {
     res.sendFile(fileURLToPath(new URL('./public/index.html', import.meta.url)));
+  });
+
+  // Pagina da extensao de navegador (instalacao em 1 clique no PC)
+  // e a politica de privacidade dela, exigida pelas lojas.
+  app.get('/extensao', (req, res) => {
+    res.sendFile(fileURLToPath(new URL('./public/extensao.html', import.meta.url)));
+  });
+
+  app.get('/privacidade-extensao', (req, res) => {
+    res.sendFile(fileURLToPath(new URL('./public/privacidade-extensao.html', import.meta.url)));
+  });
+
+  // Zip da extensao pra instalacao manual enquanto ela nao esta nas
+  // lojas. O conteudo vai embutido em base64 (src/extension-zip.js),
+  // mesmo padrao das fontes e da imagem OG.
+  app.get('/downloads/vavadaily-extensao.zip', (req, res) => {
+    res.set('Content-Type', 'application/zip');
+    res.set('Content-Disposition', 'attachment; filename="vavadaily-extensao.zip"');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.send(Buffer.from(EXTENSION_ZIP_B64, 'base64'));
   });
 
   app.use(express.static(fileURLToPath(new URL('./public', import.meta.url)), { maxAge: '1h' }));

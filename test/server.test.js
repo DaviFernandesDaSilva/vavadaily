@@ -124,6 +124,31 @@ test('api responses are no-store and cookies are SameSite=Strict', async () => {
   assert.match(cookies, /HttpOnly/);
 });
 
+test('extension login returns the session cookie for chrome.cookies', async () => {
+  const res = await call('/api/login', {
+    method: 'POST',
+    headers: { 'x-vavadaily-extension': '1' },
+    body: JSON.stringify({ link: LINK }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.sessionCookie.name, 'vavadaily_session');
+  assert.match(body.sessionCookie.value, /\./);
+  assert.equal(body.sessionCookie.maxAge, 7 * 24 * 3600);
+  // The returned value must work as the real session cookie.
+  const me = await fetch(`${base}/api/me`, {
+    headers: { Cookie: `vavadaily_session=${body.sessionCookie.value}` },
+  });
+  assert.equal((await me.json()).loggedIn, true);
+});
+
+test('plain login does not leak the session cookie in JSON', async () => {
+  const res = await call('/api/login', { method: 'POST', body: JSON.stringify({ link: LINK }) });
+  const body = await res.json();
+  assert.equal(body.sessionCookie, undefined);
+});
+
 test('login is rate limited per IP', async () => {
   let last;
   for (let i = 0; i < 11; i++) {

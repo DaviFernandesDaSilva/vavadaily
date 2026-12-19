@@ -1,0 +1,95 @@
+:root {
+  --bg: #0e0a0c;
+  --surface: #1a1216;
+  --bone: #ece8e1;
+  --muted: #b8aeb4;
+  --red: #ff4655;
+  --border: #33242c;
+  --ok: #2ee6a8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  width: 300px;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--bone);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.head strong {
+  display: block;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sub {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.status {
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--red);
+  border-radius: 6px;
+}
+
+.status.ok { border-left-color: var(--ok); }
+
+.error {
+  margin: 0 0 8px;
+  color: var(--red);
+  font-size: 13px;
+}
+
+button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--bone);
+  border: 1px solid var(--border);
+}
+
+button:hover { filter: brightness(1.08); }
+
+.privacy {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.privacy a { color: var(--bone); }
+
+.version {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}

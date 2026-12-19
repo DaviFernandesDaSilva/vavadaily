@@ -544,6 +544,26 @@ function maybeAutoLoginOnFocus() {
   if (!$('return-banner').hidden) tryAutoClipboard();
 }
 
+// Extensao de navegador: o content script marca o <html> e dispara
+// um evento. Com a extensao ativa, o login vira 1 clique, entao os
+// passos de copiar link saem da frente (continuam em "Outras
+// formas de entrar" pra quem quiser).
+let extensionActive = false;
+function applyExtensionUi() {
+  if (!document.documentElement.dataset.vavadailyExtension) return;
+  extensionActive = true;
+  const card = $('extension-card');
+  if (card) card.hidden = false;
+  const steps = $('flow-steps');
+  if (steps) steps.hidden = true;
+  const consent = $('clip-consent');
+  if (consent) consent.hidden = true;
+  const banner = $('return-banner');
+  if (banner) banner.hidden = true;
+}
+document.addEventListener('vavadaily-extension', applyExtensionUi);
+applyExtensionUi();
+
 async function boot() {
   captureHashLink();
   setupFlow();
@@ -570,6 +590,9 @@ $('login-form').addEventListener('submit', async (e) => {
 
 $('riot-link').addEventListener('click', async (e) => {
   sessionStorage.setItem('vava-awaiting', '1');
+  // Com a extensao ativa, quem captura o retorno e ela: navega
+  // direto, sem pedir permissao de area de transferencia.
+  if (extensionActive) return;
   // First login ever: ask the one-time clipboard permission inside
   // this tap, then head to Riot. Later logins navigate untouched
   // (new tab on desktop, same tab on touch, as before).

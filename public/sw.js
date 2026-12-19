@@ -1,5 +1,5 @@
-const CACHE = 'vavadaily-v20';
-const SHELL = ['/', '/index.html', '/app.js', '/style.css', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/fonts/manrope-400.ttf', '/fonts/manrope-700.ttf', '/fonts/manrope-800.ttf'];
+const CACHE = 'vavadaily-v21';
+const SHELL = ['/', '/index.html', '/app.js', '/style.css', '/manifest.json', '/extensao', '/icons/icon-192.png', '/icons/icon-512.png', '/fonts/manrope-400.ttf', '/fonts/manrope-700.ttf', '/fonts/manrope-800.ttf'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
