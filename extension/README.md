@@ -13,8 +13,10 @@ loja já logada. Sem copiar link.
 - `src/background.js` (service worker) faz `POST /api/login` com o
   cabeçalho `x-vavadaily-extension: 1`, recebe o cookie de sessão
   assinado, grava com `chrome.cookies` (HttpOnly, Secure,
-  SameSite Strict) e abre ou foca a aba da loja. O token da Riot
-  vive só em memória durante a chamada.
+  SameSite Strict), abre ou foca a aba da loja e fecha a guia do
+  login da Riot (se ela for a única guia da janela, navega essa
+  guia pra loja em vez de fechar; se o login falhar, nada fecha).
+  O token da Riot vive só em memória durante a chamada.
 - `src/content-site.js` marca presença em vavadaily.vercel.app
   (atributo no `<html>` + evento), e o site mostra o login de
   1 clique escondendo os passos de copiar link.

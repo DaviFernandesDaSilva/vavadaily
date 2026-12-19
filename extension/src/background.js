@@ -39,7 +39,26 @@ async function openStoreTab() {
   return created.id;
 }
 
-async function loginWithLink(link) {
+async function closeRiotTab(riotTabId, storeTabId) {
+  // So fecha a guia que entregou o token, nunca a da loja.
+  if (!riotTabId || riotTabId === storeTabId) return;
+  try {
+    const riotTab = await chrome.tabs.get(riotTabId).catch(() => null);
+    if (!riotTab) return;
+    const windowTabs = await chrome.tabs.query({ windowId: riotTab.windowId });
+    if (windowTabs.length <= 1) {
+      // Guia unica da janela: fechar encerraria o navegador.
+      // Navega essa guia pra loja em vez de fechar.
+      await chrome.tabs.update(riotTabId, { url: `${SITE}/`, active: true });
+      return;
+    }
+    await chrome.tabs.remove(riotTabId);
+  } catch {
+    // Fechar a guia e cosmetico; falhar aqui nao pode quebrar o login.
+  }
+}
+
+async function loginWithLink(link, riotTabId) {
   const res = await fetch(`${SITE}/api/login`, {
     method: 'POST',
     credentials: 'include',
@@ -70,12 +89,14 @@ async function loginWithLink(link) {
     });
   }
   await setState({ lastLoginAt: Date.now(), lastError: '' });
-  await openStoreTab();
+  const storeTabId = await openStoreTab();
+  // Login certo: a pessoa cai direto na loja, sem guia sobrando.
+  await closeRiotTab(riotTabId, storeTabId);
 }
 
-function handleRiotToken(link) {
+function handleRiotToken(link, riotTabId) {
   if (loginInFlight) return loginInFlight;
-  loginInFlight = loginWithLink(link)
+  loginInFlight = loginWithLink(link, riotTabId)
     .catch(async (err) => {
       await setState({
         lastError: String(err?.message || 'login_failed').slice(0, 120),
@@ -113,7 +134,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // content script, nunca de outra origem.
     const from = sender.tab?.url || '';
     if (!/^https:\/\/(playvalorant\.com|auth\.riotgames\.com)\//.test(from)) return false;
-    handleRiotToken(msg.link).then(() => sendResponse({ ok: true }));
+    handleRiotToken(msg.link, sender.tab?.id).then(() => sendResponse({ ok: true }));
     return true;
   }
 
