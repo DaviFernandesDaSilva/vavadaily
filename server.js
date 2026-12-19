@@ -13,6 +13,7 @@ import { TUTORIAL_MP4_B64, TUTORIAL_POSTER_B64 } from './src/tutorial.js';
 import { OG_PNG_B64 } from './src/og.js';
 import { ICONS } from './src/icons.js';
 import { EXTENSION_ZIP_B64 } from './src/extension-zip.js';
+import { EXTENSION_ZIP_FIREFOX_B64 } from './src/extension-zip-firefox.js';
 import { EXTENSION_CRX_B64 } from './src/extension-crx.js';
 import { EXTENSION_INSTALLER_B64 } from './src/extension-installer.js';
 
@@ -277,6 +278,15 @@ export function createApp({ fetchImpl = fetch, env = process.env } = {}) {
     res.set('Content-Disposition', 'attachment; filename="vavadaily-extensao.zip"');
     res.set('Cache-Control', 'public, max-age=3600');
     res.send(Buffer.from(EXTENSION_ZIP_B64, 'base64'));
+  });
+
+  // Zip do Firefox (event page + id Gecko), pra instalacao manual
+  // via about:debugging enquanto nao esta na AMO.
+  app.get('/downloads/vavadaily-extensao-firefox.zip', (req, res) => {
+    res.set('Content-Type', 'application/zip');
+    res.set('Content-Disposition', 'attachment; filename="vavadaily-extensao-firefox.zip"');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.send(Buffer.from(EXTENSION_ZIP_FIREFOX_B64, 'base64'));
   });
 
   // CRX3 assinado: o navegador baixa daqui quando a extensao e

@@ -55,9 +55,17 @@ node extension/scripts/build-installer.mjs
   `extension/installer/vavadaily-instalador.nsi` com o NSIS
   (makensis no PATH) e gera `src/extension-installer.js`
   (servido em `/downloads/vavadaily-instalador.exe`). O instalador
-  registra a extensao em HKCU nas politicas
-  `ExtensionInstallForcelist` do Chrome, Edge e Brave, com
-  desinstalador em Aplicativos instalados.
+  detecta o navegador padrao do Windows (ProgId em
+  `HKCU\...\UrlAssociations\http\UserChoice`) e oferece como
+  primeira opcao instalar nele. Registra a extensao em HKCU nas
+  politicas `ExtensionInstallForcelist` do Chrome, Edge, Brave e
+  Vivaldi (`Software\Policies\Vivaldi`), com desinstalador em
+  Aplicativos instalados. Opera nao aceita extensao forcada fora
+  da loja dele e Firefox nao recebe extensao por politica sem XPI
+  assinado: nesses casos o instalador abre a pagina `/extensao` na
+  secao certa (`#manual` ou `#firefox`). O zip do Firefox tambem e
+  servido em `/downloads/vavadaily-extensao-firefox.zip`
+  (`src/extension-zip-firefox.js`, gerado pelo build-zips).
 - A chave privada que assina o CRX fica FORA do repo, em
   `~/workspace/vavadaily-extension-keys/vavadaily-extension.pem`
   (ou `VAVADAILY_EXT_KEY`). Ela mantem o ID estavel entre versoes:

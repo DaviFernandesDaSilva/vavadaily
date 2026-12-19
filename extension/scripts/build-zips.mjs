@@ -141,4 +141,12 @@ writeFileSync(
     `export const EXTENSION_ZIP_B64 = '${chromeZip.toString('base64')}';\n`,
 );
 
+writeFileSync(
+  join(repo, 'src', 'extension-zip-firefox.js'),
+  `// Zip da extensao (Firefox) embutido pra download manual em\n` +
+    `// /downloads/vavadaily-extensao-firefox.zip. Gerado por\n` +
+    `// extension/scripts/build-zips.mjs - nao editar na mao.\n` +
+    `export const EXTENSION_ZIP_FIREFOX_B64 = '${firefoxZip.toString('base64')}';\n`,
+);
+
 console.log(`chrome: ${chromeZip.length} bytes, firefox: ${firefoxZip.length} bytes`);
